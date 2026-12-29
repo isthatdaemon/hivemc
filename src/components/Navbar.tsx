@@ -44,7 +44,7 @@ function DiscordIcon({ className }: { className?: string }) {
 }
 
 export default function Navbar() {
-  const { t, locale, setLocale, user, logoutMock, setAuthModal, pushToast } = useApp();
+  const {t, locale, setLocale, user, logoutMock, setAuthModal, pushToast, activeSkinUrl } = useApp();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
@@ -114,7 +114,7 @@ export default function Navbar() {
         <nav className="hidden lg:flex items-center gap-1">
           {primaryLinks.map((item) => {
             const active = pathname === item.href;
-            const Icon = "icon" in item ? item.icon : undefined;
+            const Icon = item.icon;
             return (
               <Link
                 key={item.href}
