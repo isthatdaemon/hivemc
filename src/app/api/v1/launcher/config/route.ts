@@ -1,10 +1,45 @@
 import { apiSuccess } from "@/lib/api/response";
-import { getPublicEnv, getLauncherSigningKeys } from "@/lib/env";
-import { SERVERS, SITE_CONFIG } from "@/data/mockData";
+import { getPublicEnv, getLauncherSigningKeys, isSupabaseConfigured } from "@/lib/env";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { SITE_CONFIG } from "@/data/mockData";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export async function GET() {
   const { siteUrl } = getPublicEnv();
   const { publicKey } = getLauncherSigningKeys();
+
+  let modpacks: Array<{
+    id: string;
+    name: string;
+    modpack: string;
+    version: string;
+    modloader: string;
+    manifestUrl: string | null;
+  }> = [];
+
+  if (isSupabaseConfigured()) {
+    try {
+      const admin = createSupabaseAdminClient();
+      const { data } = await admin
+        .from("servers")
+        .select("id, name, modpack, version, modloader, manifest_url, is_visible, display_order");
+      modpacks = (data || [])
+        .filter((s) => s.is_visible !== false)
+        .sort((a, b) => Number(a.display_order ?? 0) - Number(b.display_order ?? 0))
+        .map((s) => ({
+          id: s.id,
+          name: s.name,
+          modpack: s.modpack,
+          version: s.version,
+          modloader: s.modloader || "NeoForge",
+          manifestUrl: s.manifest_url || null,
+        }));
+    } catch {
+      modpacks = [];
+    }
+  }
 
   return apiSuccess({
     brand: "Hive Modded MC",
@@ -30,14 +65,7 @@ export async function GET() {
       sessionCreate: `${siteUrl}/api/v1/session/create`,
       sessionVerify: `${siteUrl}/api/v1/session/verify`,
     },
-    modpacks: SERVERS.map((s) => ({
-      id: s.id,
-      name: s.name,
-      modpack: s.modpack,
-      version: s.version,
-      minRam: s.minRam,
-      recRam: s.recRam,
-    })),
+    modpacks,
     publicSigningKey: publicKey || null,
   });
 }

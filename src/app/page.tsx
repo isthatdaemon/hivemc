@@ -1,15 +1,158 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { Play, Shield, Cpu, Users, RefreshCw, Sparkles, Headphones, Download, ArrowRight, BookOpen } from "lucide-react";
+import { Play, Shield, Cpu, Users, RefreshCw, Sparkles, Headphones, Download, ArrowRight, Server, Newspaper } from "lucide-react";
 import { useApp } from "@/context/AppContext";
-import { SITE_CONFIG, SERVERS, NEWS_ARTICLES } from "@/data/mockData";
+import { SITE_CONFIG } from "@/data/mockData";
+
+interface LiveServer {
+  id: string;
+  name: string;
+  modpack: string;
+  version: string;
+  modloader: string;
+  status: string;
+  playersOnline: number;
+  playersMax: number;
+  tps: number;
+  coverImageUrl: string | null;
+  descriptionKa: string;
+  descriptionEn: string;
+  descriptionRu: string;
+}
+
+interface LiveNewsArticle {
+  id: string;
+  slug: string;
+  category: "updates" | "announcements" | "events" | "maintenance" | string;
+  titleKa: string;
+  titleEn: string;
+  titleRu: string;
+  excerptKa: string;
+  excerptEn: string;
+  excerptRu: string;
+  imageUrl: string | null;
+  publishedAt: string;
+}
 
 export default function HomePage() {
   const { t, locale, pushToast } = useApp();
+
+  const [servers, setServers] = useState<LiveServer[]>([]);
+  const [serversLoading, setServersLoading] = useState(true);
+  const [serversError, setServersError] = useState<string | null>(null);
+
+  const [news, setNews] = useState<LiveNewsArticle[]>([]);
+  const [newsLoading, setNewsLoading] = useState(true);
+  const [newsError, setNewsError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadHomeData() {
+      try {
+        const [srvRes, newsRes] = await Promise.all([
+          fetch("/api/v1/servers", { cache: "no-store" }),
+          fetch("/api/v1/news", { cache: "no-store" }),
+        ]);
+
+        if (active) {
+          if (srvRes.ok) {
+            const srvJson = await srvRes.json();
+            if (srvJson.ok && Array.isArray(srvJson.data)) {
+              setServers(srvJson.data);
+              setServersError(null);
+            } else {
+              setServersError(srvJson.error?.message || "Failed to load servers");
+            }
+          } else {
+            setServersError("Failed to load servers");
+          }
+          setServersLoading(false);
+
+          if (newsRes.ok) {
+            const newsJson = await newsRes.json();
+            if (newsJson.ok && Array.isArray(newsJson.data)) {
+              setNews(newsJson.data);
+              setNewsError(null);
+            } else {
+              setNewsError(newsJson.error?.message || "Failed to load news");
+            }
+          } else {
+            setNewsError("Failed to load news");
+          }
+          setNewsLoading(false);
+        }
+      } catch (err) {
+        if (active) {
+          const msg = err instanceof Error ? err.message : "Network error";
+          setServersError(msg);
+          setNewsError(msg);
+          setServersLoading(false);
+          setNewsLoading(false);
+        }
+      }
+    }
+
+    loadHomeData();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const totalOnline = serversLoading
+    ? SITE_CONFIG.stats.onlinePlayers
+    : servers.reduce((sum, s) => sum + (s.status === "online" ? s.playersOnline : 0), 0);
+
+  const serverCount = serversLoading ? SITE_CONFIG.stats.modpacks : servers.length;
+
+  const getServerDesc = (s: LiveServer) => {
+    if (locale === "en") return s.descriptionEn || s.descriptionKa;
+    if (locale === "ru") return s.descriptionRu || s.descriptionKa;
+    return s.descriptionKa || s.descriptionEn;
+  };
+
+  const getNewsTitle = (n: LiveNewsArticle) => {
+    if (locale === "en") return n.titleEn || n.titleKa;
+    if (locale === "ru") return n.titleRu || n.titleKa;
+    return n.titleKa || n.titleEn;
+  };
+
+  const getNewsExcerpt = (n: LiveNewsArticle) => {
+    if (locale === "en") return n.excerptEn || n.excerptKa;
+    if (locale === "ru") return n.excerptRu || n.excerptKa;
+    return n.excerptKa || n.excerptEn;
+  };
+
+  const getCategoryLabel = (cat: string) => {
+    const map = t.news as unknown as Record<string, string>;
+    return map[cat] || cat;
+  };
+
+  const getStatusMeta = (status: string) => {
+    if (status === "maintenance") {
+      return {
+        label: locale === "ka" ? "მოვლა-პატრონობა" : locale === "ru" ? "Тех. работы" : "Maintenance",
+        color: "#FFB800",
+        dotClass: "bg-[#FFB800]",
+      };
+    }
+    if (status === "offline") {
+      return {
+        label: locale === "ka" ? "ოფლაინ" : locale === "ru" ? "Офлайн" : "Offline",
+        color: "#EF4444",
+        dotClass: "bg-[#EF4444]",
+      };
+    }
+    return {
+      label: t.servers.online,
+      color: "#22C55E",
+      dotClass: "bg-[#22C55E]",
+    };
+  };
 
   const features = [
     { key: "mods", icon: Sparkles, data: t.features.items.mods },
@@ -21,12 +164,26 @@ export default function HomePage() {
   ];
 
   const stats = [
-    { label: t.stats.online, value: SITE_CONFIG.stats.onlinePlayers, accent: "#22C55E" },
+    { label: t.stats.online, value: totalOnline, accent: "#22C55E" },
     { label: t.stats.registered, value: SITE_CONFIG.stats.registeredPlayers.toLocaleString(), accent: "#FFB800" },
     { label: t.stats.discord, value: SITE_CONFIG.stats.discordMembers.toLocaleString(), accent: "#8B9DFF" },
     { label: t.stats.uptime, value: `${SITE_CONFIG.stats.uptime}%`, accent: "#FF8A00" },
-    { label: t.stats.modpacks, value: SITE_CONFIG.stats.modpacks, accent: "#FFB800" },
+    { label: t.stats.modpacks, value: serverCount, accent: "#FFB800" },
   ];
+
+  const emptyServersText =
+    locale === "ka"
+      ? "ამჟამად ხილული სერვერები არ არის."
+      : locale === "ru"
+        ? "В настоящее время нет доступных серверов."
+        : "No servers are currently visible.";
+
+  const emptyNewsText =
+    locale === "ka"
+      ? "ამჟამად გამოქვეყნებული სიახლეები არ არის."
+      : locale === "ru"
+        ? "Опубликованных новостей пока нет."
+        : "No published news articles yet.";
 
   return (
     <div className="honeycomb-bg">
@@ -46,7 +203,7 @@ export default function HomePage() {
             <div className="flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-2 rounded-full border border-[#22C55E]/40 bg-[#22C55E]/10 px-3 py-1 text-xs font-semibold text-[#22C55E]">
                 <span className="h-2 w-2 rounded-full bg-[#22C55E] animate-pulse" />
-                {t.hero.badge} · {SITE_CONFIG.stats.onlinePlayers} {t.hero.playersOnline}
+                {t.hero.badge} · {totalOnline} {t.hero.playersOnline}
               </span>
               <span className="rounded-full border border-[#FFB800]/30 bg-[#FFB800]/10 px-3 py-1 text-xs font-medium text-[#FFB800]">
                 {t.hero.version}
@@ -145,7 +302,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Servers */}
+      {/* Servers (Live from Supabase) */}
       <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -156,53 +313,81 @@ export default function HomePage() {
             {t.servers.details} <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
-        <div className="grid gap-6 md:grid-cols-3">
-          {SERVERS.map((srv) => {
-            const pct = Math.round((srv.playersOnline / srv.playersMax) * 100);
-            return (
-              <div key={srv.id} className="overflow-hidden rounded-2xl border border-white/10 bg-[#18181B] flex flex-col">
-                <div className="relative h-48">
-                  <Image src={srv.image} alt={srv.name} fill className="object-cover" />
-                  <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/75 px-2.5 py-1 text-xs font-semibold text-[#22C55E]">
-                    <span className="h-2 w-2 rounded-full bg-[#22C55E]" />
-                    {t.servers.online}
-                  </span>
-                </div>
-                <div className="flex flex-1 flex-col p-5">
-                  <p className="text-xs font-semibold text-[#FFB800]">{srv.version}</p>
-                  <h3 className="mt-1 text-xl font-bold text-white">{srv.name}</h3>
-                  <p className="mt-2 flex-1 text-sm text-zinc-400">{srv.description[locale]}</p>
-                  <div className="mt-4">
-                    <div className="mb-1 flex justify-between text-xs text-zinc-400">
-                      <span>{srv.playersOnline} / {srv.playersMax} {t.servers.players}</span>
-                      <span>{pct}%</span>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-white/10">
-                      <div className="h-full rounded-full bg-gradient-to-r from-[#FFB800] to-[#FF8A00]" style={{ width: `${pct}%` }} />
-                    </div>
-                  </div>
-                  <div className="mt-5 flex gap-2">
-                    <Link href={`/servers/${srv.id}`} className="flex-1 rounded-xl border border-white/15 py-2.5 text-center text-sm font-semibold text-white hover:border-[#FFB800]/50">
-                      {t.servers.details}
-                    </Link>
-                    <button
-                      onClick={() => pushToast(`HiveModdedMC-Launcher.exe (${SITE_CONFIG.launcherVersion})`, "info")}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#FFB800] py-2.5 text-sm font-bold text-black hover:brightness-110 cursor-pointer"
+
+        {serversLoading ? (
+          <div className="grid gap-6 md:grid-cols-3">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-80 animate-pulse rounded-2xl border border-white/10 bg-[#18181B]" />
+            ))}
+          </div>
+        ) : serversError ? (
+          <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-6 text-center text-sm text-red-300">
+            {serversError}
+          </div>
+        ) : servers.length === 0 ? (
+          <div className="rounded-2xl border border-white/10 bg-[#18181B] p-10 text-center text-sm text-zinc-400">
+            <Server className="mx-auto mb-2 h-6 w-6 text-zinc-500" />
+            {emptyServersText}
+          </div>
+        ) : (
+          <div className="grid gap-6 md:grid-cols-3">
+            {servers.map((srv) => {
+              const pct = srv.playersMax > 0 ? Math.min(100, Math.round((srv.playersOnline / srv.playersMax) * 100)) : 0;
+              const statusMeta = getStatusMeta(srv.status);
+              return (
+                <div key={srv.id} className="overflow-hidden rounded-2xl border border-white/10 bg-[#18181B] flex flex-col">
+                  <div className="relative h-48 bg-gradient-to-br from-[#27272A] to-[#121215]">
+                    {srv.coverImageUrl ? (
+                      <img src={srv.coverImageUrl} alt={srv.name} className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center">
+                        <Server className="h-10 w-10 text-[#FFB800]/40" />
+                      </div>
+                    )}
+                    <span
+                      className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/75 px-2.5 py-1 text-xs font-semibold"
+                      style={{ color: statusMeta.color }}
                     >
-                      <Download className="h-3.5 w-3.5" />
-                      {t.servers.play}
-                    </button>
+                      <span className={`h-2 w-2 rounded-full ${statusMeta.dotClass}`} />
+                      {statusMeta.label}
+                    </span>
+                  </div>
+                  <div className="flex flex-1 flex-col p-5">
+                    <p className="text-xs font-semibold text-[#FFB800]">
+                      {srv.version} · {srv.modloader}
+                    </p>
+                    <h3 className="mt-1 text-xl font-bold text-white">{srv.name}</h3>
+                    <p className="mt-2 flex-1 text-sm text-zinc-400">{getServerDesc(srv)}</p>
+                    <div className="mt-4">
+                      <div className="mb-1 flex justify-between text-xs text-zinc-400">
+                        <span>{srv.playersOnline} / {srv.playersMax} {t.servers.players}</span>
+                        <span>{pct}%</span>
+                      </div>
+                      <div className="h-2 overflow-hidden rounded-full bg-white/10">
+                        <div className="h-full rounded-full bg-gradient-to-r from-[#FFB800] to-[#FF8A00]" style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                    <div className="mt-5 flex gap-2">
+                      <Link href={`/servers/${srv.id}`} className="flex-1 rounded-xl border border-white/15 py-2.5 text-center text-sm font-semibold text-white hover:border-[#FFB800]/50">
+                        {t.servers.details}
+                      </Link>
+                      <button
+                        onClick={() => pushToast(`HiveModdedMC-Launcher.exe (${SITE_CONFIG.launcherVersion})`, "info")}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#FFB800] py-2.5 text-sm font-bold text-black hover:brightness-110 cursor-pointer"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        {t.servers.play}
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </section>
 
-      {/* How to Play */}
-
-      {/* Latest News */}
+      {/* Latest News (Live from Supabase) */}
       <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <div className="mb-8 flex items-end justify-between">
           <div>
@@ -213,25 +398,53 @@ export default function HomePage() {
             {t.news.all} →
           </Link>
         </div>
-        <div className="grid gap-6 md:grid-cols-3">
-          {NEWS_ARTICLES.slice(0, 3).map((article) => (
-            <Link key={article.slug} href={`/news/${article.slug}`} className="group overflow-hidden rounded-2xl border border-white/10 bg-[#18181B]">
-              <div className="relative h-44">
-                <Image src={article.image} alt={article.title[locale]} fill className="object-cover transition duration-300 group-hover:scale-105" />
-              </div>
-              <div className="p-5">
-                <div className="mb-2 flex items-center justify-between text-xs text-zinc-400">
-                  <span className="rounded bg-[#FFB800]/15 px-2 py-0.5 font-semibold text-[#FFB800]">
-                    {t.news[article.category]}
-                  </span>
-                  <span>{article.date}</span>
+
+        {newsLoading ? (
+          <div className="grid gap-6 md:grid-cols-3">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-72 animate-pulse rounded-2xl border border-white/10 bg-[#18181B]" />
+            ))}
+          </div>
+        ) : newsError ? (
+          <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-6 text-center text-sm text-red-300">
+            {newsError}
+          </div>
+        ) : news.length === 0 ? (
+          <div className="rounded-2xl border border-white/10 bg-[#18181B] p-10 text-center text-sm text-zinc-400">
+            <Newspaper className="mx-auto mb-2 h-6 w-6 text-zinc-500" />
+            {emptyNewsText}
+          </div>
+        ) : (
+          <div className="grid gap-6 md:grid-cols-3">
+            {news.slice(0, 3).map((article) => (
+              <Link key={article.slug} href={`/news/${article.slug}`} className="group overflow-hidden rounded-2xl border border-white/10 bg-[#18181B] flex flex-col">
+                <div className="relative h-44 bg-gradient-to-br from-[#27272A] to-[#121215]">
+                  {article.imageUrl ? (
+                    <img
+                      src={article.imageUrl}
+                      alt={getNewsTitle(article)}
+                      className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center">
+                      <Newspaper className="h-10 w-10 text-[#FFB800]/35" />
+                    </div>
+                  )}
                 </div>
-                <h3 className="font-bold text-white group-hover:text-[#FFB800]">{article.title[locale]}</h3>
-                <p className="mt-1.5 text-sm text-zinc-400">{article.excerpt[locale]}</p>
-              </div>
-            </Link>
-          ))}
-        </div>
+                <div className="flex flex-1 flex-col p-5">
+                  <div className="mb-2 flex items-center justify-between text-xs text-zinc-400">
+                    <span className="rounded bg-[#FFB800]/15 px-2 py-0.5 font-semibold text-[#FFB800]">
+                      {getCategoryLabel(article.category)}
+                    </span>
+                    <span>{new Date(article.publishedAt).toISOString().slice(0, 10)}</span>
+                  </div>
+                  <h3 className="font-bold text-white group-hover:text-[#FFB800]">{getNewsTitle(article)}</h3>
+                  <p className="mt-1.5 text-sm text-zinc-400 line-clamp-3">{getNewsExcerpt(article)}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Discord CTA */}
