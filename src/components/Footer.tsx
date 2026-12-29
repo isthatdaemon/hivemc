@@ -57,9 +57,9 @@ export default function Footer() {
           <div>
             <h4 className="mb-4 text-sm font-semibold text-white">{t.footer.legal}</h4>
             <ul className="space-y-2 text-sm">
-              <li><Link href="/rules" className="hover:text-[#FFB800]">{t.footer.tos}</Link></li>
-              <li><Link href="/rules" className="hover:text-[#FFB800]">{t.footer.privacy}</Link></li>
-              <li><Link href="/rules" className="hover:text-[#FFB800]">{t.footer.refund}</Link></li>
+              <li><Link href="/terms" className="hover:text-[#FFB800]">{t.footer.tos}</Link></li>
+              <li><Link href="/privacy" className="hover:text-[#FFB800]">{t.footer.privacy}</Link></li>
+              <li><Link href="/refund-policy" className="hover:text-[#FFB800]">{t.footer.refund}</Link></li>
             </ul>
           </div>
 

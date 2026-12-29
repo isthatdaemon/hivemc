@@ -40,6 +40,9 @@ import {
   equipCustomCapeAction,
   deleteCustomCapeAction,
 } from "@/actions/assets";
+import { Bell, Bug } from "lucide-react";
+import NotificationsPanel from "@/components/dashboard/NotificationsPanel";
+import BugReportsPanel from "@/components/dashboard/BugReportsPanel";
 
 type DashTab =
   | "overview"
@@ -48,7 +51,9 @@ type DashTab =
   | "settings"
   | "security"
   | "balance"
-  | "purchases";
+  | "purchases"
+  | "notifications"
+  | "bugs";
 
 interface CustomCapeItem {
   id: string;
@@ -76,6 +81,18 @@ export default function DashboardPage() {
   const d = t.dashboard;
 
   const [tab, setTab] = useState<DashTab>("overview");
+  const [initialNotifId, setInitialNotifId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    const tParam = sp.get("tab") as DashTab | null;
+    if (tParam && ["overview", "skins", "capes", "settings", "security", "balance", "purchases", "notifications", "bugs"].includes(tParam)) {
+      setTab(tParam);
+    }
+    const idParam = sp.get("id");
+    if (idParam) setInitialNotifId(idParam);
+  }, []);
   const [copiedUuid, setCopiedUuid] = useState(false);
 
   const [skinModel, setSkinModel] = useState<SkinModel>(user?.activeSkinModel || "classic");
@@ -243,6 +260,8 @@ export default function DashboardPage() {
     { id: "security", label: d.tabs.security, icon: Shield },
     { id: "balance", label: d.tabs.balance, icon: Coins },
     { id: "purchases", label: d.tabs.purchases, icon: History },
+    { id: "notifications", label: locale === "ka" ? "შეტყობინებები" : locale === "ru" ? "Уведомления" : "Notifications", icon: Bell },
+    { id: "bugs", label: locale === "ka" ? "ბაგები" : locale === "ru" ? "Баги" : "Bug Reports", icon: Bug },
   ];
 
   return (

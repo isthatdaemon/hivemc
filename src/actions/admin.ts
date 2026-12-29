@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
@@ -710,42 +711,94 @@ export async function updateServerAction(input: {
 }
 
 // ---------------------------------------------------------------------------
-// 8. Store Products Management (Admin+)
+// 8. Store Products Management (Admin+) — Advanced Fields & Rank Variants
 // ---------------------------------------------------------------------------
-export async function listAdminProductsAction(): Promise<
-  AdminResult<
-    Array<{
-      id: string;
-      category: string;
-      nameKa: string;
-      nameEn: string;
-      nameRu: string;
-      priceHc: number;
-      priceGel: number;
-      isActive: boolean;
-      color: string;
-    }>
-  >
-> {
+export interface AdminProductVariant {
+  id?: string;
+  durationType: "monthly" | "lifetime" | "temporary" | "one_time";
+  durationDays: number | null;
+  priceHc: number;
+  discountPriceHc: number | null;
+  priceGel: number;
+  isActive: boolean;
+}
+
+export interface AdminProductRow {
+  id: string;
+  category: string;
+  rankId: string | null;
+  nameKa: string;
+  nameEn: string;
+  nameRu: string;
+  descriptionKa: string;
+  imageUrl: string | null;
+  priceHc: number;
+  discountPriceHc: number | null;
+  priceGel: number;
+  isActive: boolean;
+  color: string;
+  purchaseType: string;
+  targetServerId: string | null;
+  stockQuantity: number | null;
+  maxPerPlayer: number | null;
+  durationDays: number | null;
+  availableFrom: string | null;
+  availableUntil: string | null;
+  deliveryCommands: string[];
+  variants: AdminProductVariant[];
+}
+
+export async function listAdminProductsAction(): Promise<AdminResult<AdminProductRow[]>> {
   const guard = await requireStaffPermission("store.manage");
   if (!guard.ok) return { ok: false, code: guard.code, message: guard.message };
 
   const admin = createSupabaseAdminClient();
-  const { data, error } = await admin.from("products").select("*").order("category").order("price_hc");
+  const [{ data, error }, { data: variantsData }] = await Promise.all([
+    admin.from("products").select("*").order("category").order("price_hc"),
+    admin.from("product_variants").select("*").order("sort_order"),
+  ]);
   if (error) return { ok: false, code: "DB_ERROR", message: error.message };
+
+  const variantMap = new Map<string, AdminProductVariant[]>();
+  for (const v of variantsData || []) {
+    const list = variantMap.get(v.product_id) || [];
+    list.push({
+      id: v.id,
+      durationType: v.duration_type,
+      durationDays: v.duration_days ?? null,
+      priceHc: Number(v.price_hc ?? 0),
+      discountPriceHc: v.discount_price_hc !== null && v.discount_price_hc !== undefined ? Number(v.discount_price_hc) : null,
+      priceGel: Number(v.price_gel ?? 0),
+      isActive: Boolean(v.is_active),
+    });
+    variantMap.set(v.product_id, list);
+  }
 
   return {
     ok: true,
     data: (data || []).map((p) => ({
       id: p.id,
       category: p.category,
+      rankId: p.rank_id ?? null,
       nameKa: p.name_ka,
       nameEn: p.name_en,
       nameRu: p.name_ru,
+      descriptionKa: p.description_ka || "",
+      imageUrl: p.image_url || null,
       priceHc: Number(p.price_hc ?? 0),
+      discountPriceHc: p.discount_price_hc !== null && p.discount_price_hc !== undefined ? Number(p.discount_price_hc) : null,
       priceGel: Number(p.price_gel ?? 0),
       isActive: Boolean(p.is_active),
       color: p.color || "#FFB800",
+      purchaseType: p.purchase_type || "repeatable",
+      targetServerId: p.target_server_id || null,
+      stockQuantity: p.stock_quantity ?? null,
+      maxPerPlayer: p.max_per_player ?? null,
+      durationDays: p.duration_days ?? null,
+      availableFrom: p.available_from || null,
+      availableUntil: p.available_until || null,
+      deliveryCommands: Array.isArray(p.delivery_commands) ? p.delivery_commands.map(String) : [],
+      variants: variantMap.get(p.id) || [],
     })),
   };
 }
@@ -755,7 +808,10 @@ export async function toggleProductActiveAction(productId: string, isActive: boo
   if (!guard.ok) return { ok: false, code: guard.code, message: guard.message };
 
   const admin = createSupabaseAdminClient();
-  const { error } = await admin.from("products").update({ is_active: isActive }).eq("id", productId);
+  const { error } = await admin
+    .from("products")
+    .update({ is_active: isActive, updated_at: new Date().toISOString() })
+    .eq("id", productId);
   if (error) return { ok: false, code: "DB_ERROR", message: error.message };
 
   await logAudit({
@@ -767,46 +823,131 @@ export async function toggleProductActiveAction(productId: string, isActive: boo
     details: { isActive },
   });
 
+  revalidatePath("/store");
+  revalidatePath("/api/v1/store/products");
   return { ok: true };
 }
 
 export async function upsertProductAction(input: {
   id: string;
   category: "ranks" | "coins" | "keys" | "cosmetics" | "services";
+  rankId?: string | null;
   nameKa: string;
   nameEn: string;
   nameRu: string;
+  descriptionKa?: string;
+  imageUrl?: string | null;
   priceHc: number;
+  discountPriceHc?: number | null;
   priceGel: number;
   color: string;
+  isActive?: boolean;
+  purchaseType?: "one_time" | "repeatable" | "temporary" | "monthly" | "lifetime" | "limited";
+  targetServerId?: string | null;
+  stockQuantity?: number | null;
+  maxPerPlayer?: number | null;
+  durationDays?: number | null;
+  availableFrom?: string | null;
+  availableUntil?: string | null;
+  deliveryCommands?: string[];
+  monthlyPriceHc?: number | null;
+  monthlyDiscountHc?: number | null;
+  lifetimePriceHc?: number | null;
+  lifetimeDiscountHc?: number | null;
 }): Promise<AdminResult> {
   const guard = await requireStaffPermission("store.manage");
   if (!guard.ok) return { ok: false, code: guard.code, message: guard.message };
 
+  const cleanId = input.id.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "-");
   const admin = createSupabaseAdminClient();
   const { error } = await admin.from("products").upsert({
-    id: input.id.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "-"),
+    id: cleanId,
     category: input.category,
+    rank_id: input.rankId || null,
     name_ka: input.nameKa.trim(),
     name_en: input.nameEn.trim() || input.nameKa.trim(),
     name_ru: input.nameRu.trim() || input.nameKa.trim(),
+    description_ka: input.descriptionKa?.trim() || "",
+    image_url: input.imageUrl?.trim() || null,
     price_hc: Math.max(0, Math.round(input.priceHc)),
+    discount_price_hc:
+      typeof input.discountPriceHc === "number" && input.discountPriceHc >= 0
+        ? Math.round(input.discountPriceHc)
+        : null,
     price_gel: Math.max(0, Number(input.priceGel)),
     color: input.color || "#FFB800",
-    is_active: true,
+    is_active: input.isActive !== undefined ? input.isActive : true,
+    purchase_type: input.purchaseType || "repeatable",
+    target_server_id: input.targetServerId?.trim() || null,
+    stock_quantity: typeof input.stockQuantity === "number" ? input.stockQuantity : null,
+    max_per_player: typeof input.maxPerPlayer === "number" ? input.maxPerPlayer : null,
+    duration_days: typeof input.durationDays === "number" ? input.durationDays : null,
+    available_from: input.availableFrom || null,
+    available_until: input.availableUntil || null,
+    delivery_commands: Array.isArray(input.deliveryCommands)
+      ? input.deliveryCommands.map((c) => c.trim()).filter(Boolean)
+      : [],
+    updated_at: new Date().toISOString(),
   });
 
   if (error) return { ok: false, code: "DB_ERROR", message: error.message };
+
+  // Upsert Monthly & Lifetime rank variants if provided
+  if (typeof input.monthlyPriceHc === "number" && input.monthlyPriceHc > 0) {
+    await admin.from("product_variants").upsert(
+      {
+        product_id: cleanId,
+        label_ka: "თვიური (30 დღე)",
+        label_en: "Monthly (30 days)",
+        label_ru: "Месяц (30 дней)",
+        duration_type: "monthly",
+        duration_days: 30,
+        price_hc: Math.round(input.monthlyPriceHc),
+        discount_price_hc:
+          typeof input.monthlyDiscountHc === "number" && input.monthlyDiscountHc >= 0
+            ? Math.round(input.monthlyDiscountHc)
+            : null,
+        price_gel: Math.max(0, Number((input.monthlyPriceHc / 100).toFixed(2))),
+        is_active: true,
+        sort_order: 1,
+      },
+      { onConflict: "product_id,duration_type" }
+    );
+  }
+
+  if (typeof input.lifetimePriceHc === "number" && input.lifetimePriceHc > 0) {
+    await admin.from("product_variants").upsert(
+      {
+        product_id: cleanId,
+        label_ka: "სამუდამო",
+        label_en: "Lifetime",
+        label_ru: "Навсегда",
+        duration_type: "lifetime",
+        duration_days: null,
+        price_hc: Math.round(input.lifetimePriceHc),
+        discount_price_hc:
+          typeof input.lifetimeDiscountHc === "number" && input.lifetimeDiscountHc >= 0
+            ? Math.round(input.lifetimeDiscountHc)
+            : null,
+        price_gel: Math.max(0, Number((input.lifetimePriceHc / 100).toFixed(2))),
+        is_active: true,
+        sort_order: 2,
+      },
+      { onConflict: "product_id,duration_type" }
+    );
+  }
 
   await logAudit({
     actorId: guard.userId,
     actorName: guard.username,
     action: "product.saved",
     targetType: "product",
-    targetId: input.id,
-    details: { category: input.category, priceHc: input.priceHc },
+    targetId: cleanId,
+    details: { category: input.category, priceHc: input.priceHc, purchaseType: input.purchaseType },
   });
 
+  revalidatePath("/store");
+  revalidatePath("/api/v1/store/products");
   return { ok: true };
 }
 

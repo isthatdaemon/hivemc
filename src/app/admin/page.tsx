@@ -53,6 +53,11 @@ import {
   upsertProductAction,
   type AdminPlayerRow,
 } from "@/actions/admin";
+import { PackageCheck, Bell, Bug } from "lucide-react";
+import DeliveriesPanel from "@/components/admin/DeliveriesPanel";
+import AdminNotificationsPanel from "@/components/admin/AdminNotificationsPanel";
+import AdminBugReportsPanel from "@/components/admin/AdminBugReportsPanel";
+import PlayerDossierModal from "@/components/admin/PlayerDossierModal";
 
 type AdminTab =
   | "overview"
@@ -63,11 +68,15 @@ type AdminTab =
   | "servers"
   | "store"
   | "news"
+  | "deliveries"
+  | "notifications"
+  | "bugs"
   | "audit";
 
 export default function AdminDashboardPage() {
   const { user, authLoading, t, pushToast } = useApp();
   const [tab, setTab] = useState<AdminTab>("overview");
+  const [dossierUserId, setDossierUserId] = useState<string | null>(null);
   const [loadingData, setLoadingData] = useState(false);
 
   const [overview, setOverview] = useState<{
@@ -255,7 +264,8 @@ export default function AdminDashboardPage() {
         >
           {t.admin.backHome}
         </Link>
-      </main>
+        <PlayerDossierModal userId={dossierUserId} onClose={() => setDossierUserId(null)} />
+    </main>
     );
   }
 
@@ -267,6 +277,9 @@ export default function AdminDashboardPage() {
     { key: "support", label: t.admin.tabs.support, icon: LifeBuoy, perm: "support.manage" },
     { key: "servers", label: t.admin.tabs.servers, icon: Server, perm: "servers.manage" },
     { key: "store", label: t.admin.tabs.store, icon: ShoppingBag, perm: "store.manage" },
+    { key: "deliveries", label: "Deliveries", icon: PackageCheck, perm: "store.manage" },
+    { key: "notifications", label: "Notifications", icon: Bell, perm: "news.manage" },
+    { key: "bugs", label: "Bug Reports", icon: Bug, perm: "support.manage" },
     { key: "news", label: t.admin.tabs.news, icon: Newspaper, perm: "news.manage" },
     { key: "audit", label: t.admin.tabs.audit, icon: ScrollText, perm: "audit.view" },
   ];
@@ -403,7 +416,7 @@ export default function AdminDashboardPage() {
                         {players.map((p) => (
                           <tr key={p.id}>
                             <td className="py-3 pr-3">
-                              <div className="font-bold text-white">{p.username}</div>
+                              <button type="button" onClick={() => setDossierUserId(p.id)} className="font-bold text-white hover:text-[#FFB800] hover:underline text-left cursor-pointer">{p.username}</button>
                               <div className="text-[11px] text-zinc-500">{p.email}</div>
                             </td>
                             <td className="py-3 pr-3">
@@ -970,6 +983,9 @@ export default function AdminDashboardPage() {
             )}
 
             {/* AUDIT LOGS */}
+            {tab === "deliveries" && <DeliveriesPanel />}
+            {tab === "notifications" && <AdminNotificationsPanel />}
+            {tab === "bugs" && <AdminBugReportsPanel />}
             {tab === "audit" && (
               <div className="space-y-2 max-h-[560px] overflow-y-auto">
                 {auditLogs.map((log) => (
