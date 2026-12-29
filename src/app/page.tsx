@@ -96,17 +96,21 @@ export default function HomePage() {
             transition={{ duration: 0.6 }}
             className="hidden lg:flex lg:col-span-5 justify-center"
           >
-            <div className="relative">
-              <div className="absolute -inset-6 rounded-full bg-[#FFB800]/15 blur-3xl" />
+            <motion.div
+              animate={{ y: [0, -10, 0] }}
+              transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut" }}
+              className="relative"
+            >
+              <div className="pointer-events-none absolute inset-4 rounded-full bg-[#FFB800]/20 blur-3xl" />
               <Image
-                src="/images/hero-knight.jpg"
-                alt="Hive Modded MC Knight"
-                width={360}
-                height={470}
-                className="relative rounded-2xl border border-[#FFB800]/25 shadow-2xl object-cover"
+                src="/images/bee-hero.png"
+                alt="Hive Modded MC Mascot"
+                width={420}
+                height={446}
+                className="relative h-auto w-[340px] xl:w-[400px] bg-transparent object-contain drop-shadow-[0_18px_36px_rgba(255,184,0,0.32)]"
                 priority
               />
-            </div>
+            </motion.div>
           </motion.div>
         </div>
       </section>
@@ -206,9 +210,18 @@ export default function HomePage() {
       {/* How to Play */}
       <section id="how-to-play" className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <div className="rounded-3xl border border-[#FFB800]/20 bg-[#18181B] p-8 sm:p-12">
-          <div className="mb-10 text-center">
-            <p className="text-xs font-bold tracking-widest text-[#FFB800] uppercase">{t.howToPlay.eyebrow}</p>
-            <h2 className="mt-2 text-3xl font-bold text-white">{t.howToPlay.title}</h2>
+          <div className="mb-10 flex flex-col items-center justify-between gap-6 md:flex-row">
+            <div className="text-center md:text-left">
+              <p className="text-xs font-bold tracking-widest text-[#FFB800] uppercase">{t.howToPlay.eyebrow}</p>
+              <h2 className="mt-2 text-3xl font-bold text-white">{t.howToPlay.title}</h2>
+            </div>
+            <Image
+              src="/images/bee-mining.png"
+              alt="Hive Bee Mining"
+              width={210}
+              height={168}
+              className="h-32 w-auto object-contain drop-shadow-[0_10px_24px_rgba(255,184,0,0.28)]"
+            />
           </div>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {[t.howToPlay.step1, t.howToPlay.step2, t.howToPlay.step3, t.howToPlay.step4].map((st, idx) => (
@@ -274,14 +287,23 @@ export default function HomePage() {
               <h2 className="text-3xl font-bold text-white">{t.discord.title}</h2>
               <p className="mt-2 text-zinc-300">{t.discord.subtitle}</p>
             </div>
-            <a
-              href={SITE_CONFIG.discordUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-xl bg-[#5865F2] px-7 py-3.5 text-sm font-bold text-white shadow-lg hover:brightness-110"
-            >
-              {t.discord.btn}
-            </a>
+            <div className="flex items-center gap-4">
+              <Image
+                src="/images/bee-fly.png"
+                alt="Flying Hive Bee"
+                width={175}
+                height={116}
+                className="hidden sm:block h-28 w-auto object-contain drop-shadow-[0_10px_22px_rgba(255,184,0,0.28)]"
+              />
+              <a
+                href={SITE_CONFIG.discordUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-xl bg-[#5865F2] px-7 py-3.5 text-sm font-bold text-white shadow-lg hover:brightness-110 whitespace-nowrap"
+              >
+                {t.discord.btn}
+              </a>
+            </div>
           </div>
         </div>
       </section>

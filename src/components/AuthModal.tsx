@@ -92,13 +92,14 @@ export default function AuthModal() {
               <X className="h-4 w-4" />
             </button>
 
-            <div className="relative hidden md:flex items-center justify-center bg-[#0D0D0F] p-6">
+            <div className="relative hidden md:flex items-center justify-center bg-gradient-to-b from-[#1A1610] via-[#0D0D0F] to-[#0D0D0F] p-6">
+              <div className="pointer-events-none absolute inset-10 rounded-full bg-[#FFB800]/15 blur-3xl" />
               <Image
-                src="/images/auth-art.jpg"
-                alt="Hive Modded MC Character"
-                width={380}
-                height={380}
-                className="h-full max-h-[390px] w-full rounded-xl object-cover"
+                src="/images/bee-wave.png"
+                alt="Waving Hive Bee"
+                width={320}
+                height={350}
+                className="relative h-auto max-h-[340px] w-auto object-contain drop-shadow-[0_14px_28px_rgba(255,184,0,0.3)]"
               />
             </div>
 
