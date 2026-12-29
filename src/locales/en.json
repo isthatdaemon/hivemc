@@ -6,11 +6,15 @@
     "news": "News",
     "rules": "Rules",
     "faq": "FAQ",
+    "more": "More",
+    "howToPlay": "How to Play",
+    "downloadLauncher": "Launcher",
     "discord": "Discord",
-    "login": "Login",
-    "register": "Register",
-    "dashboard": "Dashboard",
-    "cart": "Cart"
+    "account": "Account",
+    "myProfile": "My Profile",
+    "settings": "Account Settings",
+    "logout": "Logout",
+    "balance": "Balance"
   },
   "hero": {
     "badge": "Server Online",
@@ -18,9 +22,8 @@
     "title": "Discover a New World of Minecraft",
     "subtitle": "Join Georgia's premier modded Minecraft server. Explore new dimensions, engineer incredible machines, and embark on adventures with friends.",
     "startPlaying": "Start Playing",
-    "joinDiscord": "Join Discord",
-    "copyIp": "Copy IP",
-    "ipCopied": "Server IP copied!",
+    "downloadLauncher": "Download Launcher",
+    "howToPlay": "How to Play",
     "playersOnline": "players online"
   },
   "stats": {
@@ -48,10 +51,8 @@
     "title": "Choose Your Realm",
     "subtitle": "Three distinct modpacks crafted for different playstyles.",
     "online": "Online",
-    "offline": "Offline",
-    "maintenance": "Maintenance",
     "players": "players",
-    "play": "Play",
+    "play": "Start Playing",
     "details": "View Details",
     "requirements": "System Requirements",
     "modList": "Featured Mods",
@@ -62,11 +63,10 @@
     "eyebrow": "HOW TO PLAY",
     "title": "Join in 4 Simple Steps",
     "step1": { "title": "Create an Account", "desc": "Register with your Minecraft username and email." },
-    "step2": { "title": "Download the Launcher", "desc": "Get the official Hive Modded MC launcher for Windows." },
+    "step2": { "title": "Download Launcher", "desc": "Get the official Hive Modded MC launcher." },
     "step3": { "title": "Install the Modpack", "desc": "Select your server and mods download automatically." },
-    "step4": { "title": "Join the Server", "desc": "Click play and begin your modded adventure!" },
-    "downloadBtn": "Download Launcher",
-    "guideBtn": "Detailed Guide"
+    "step4": { "title": "Join the Server", "desc": "Click Play inside the launcher and start your adventure!" },
+    "downloadBtn": "Download Launcher"
   },
   "store": {
     "eyebrow": "STORE",
@@ -79,25 +79,24 @@
       "coins": "Hive Coins",
       "keys": "Crate Keys",
       "cosmetics": "Cosmetics",
-      "services": "Additional Services"
+      "services": "Services"
     },
     "popular": "Most Popular",
     "topTier": "Top Tier",
-    "buy": "Purchase",
-    "viewPerks": "Perks",
-    "addToCart": "Add to Cart",
-    "addedToCart": "Added to cart!",
-    "cartTitle": "Shopping Cart",
-    "cartEmpty": "Your cart is empty",
-    "total": "Total",
-    "checkout": "Checkout",
+    "buy": "Buy",
+    "confirmTitle": "Confirm Purchase",
+    "currentBalance": "Current Balance",
+    "remainingBalance": "Remaining Balance",
+    "confirmPurchase": "Confirm Purchase",
+    "cancel": "Cancel",
+    "topUp": "Top Up Balance",
     "insufficient": "Insufficient Hive Coins",
     "purchaseSuccess": "Purchase completed!",
-    "purchaseDesc": "Demo mode: items added to your history."
+    "topUpSuccess": "Balance topped up!"
   },
   "news": {
     "eyebrow": "NEWS",
-    "title": "Latest Updates & Events",
+    "title": "Latest Updates",
     "all": "All",
     "updates": "Updates",
     "announcements": "Announcements",
@@ -109,7 +108,7 @@
   "rules": {
     "eyebrow": "RULES",
     "title": "Server Rules",
-    "subtitle": "Following these rules keeps Hive Modded MC fair and enjoyable for everyone."
+    "subtitle": "Following these rules keeps Hive Modded MC fair for everyone."
   },
   "faq": {
     "eyebrow": "FAQ",
@@ -118,10 +117,12 @@
   },
   "discord": {
     "title": "Join Our Discord Community",
-    "subtitle": "2,400+ Georgian players, weekly giveaways, voice channels, and instant support.",
+    "subtitle": "2,400+ Georgian players, weekly giveaways, and instant support.",
     "btn": "Join Discord"
   },
   "auth": {
+    "loginTab": "Login",
+    "registerTab": "Register",
     "loginTitle": "Welcome Back",
     "registerTitle": "Create Account",
     "username": "Username",
@@ -129,16 +130,13 @@
     "usernameOrEmail": "Username or Email",
     "password": "Password",
     "confirmPassword": "Confirm Password",
-    "rememberMe": "Remember me",
-    "forgotPassword": "Forgot password?",
     "terms": "I accept the server Terms & Rules",
     "submitLogin": "Login",
     "submitRegister": "Register",
-    "noAccount": "Don't have an account?",
-    "hasAccount": "Already have an account?",
     "strengthWeak": "Weak",
     "strengthMedium": "Medium",
     "strengthStrong": "Strong",
+    "storeRestricted": "Sign in to access the Store",
     "errors": {
       "required": "Please fill in all required fields",
       "email": "Please enter a valid email address",
@@ -156,7 +154,6 @@
     "playtime": "Total Playtime",
     "registered": "Member Since",
     "purchases": "Purchase History",
-    "settings": "Account Settings",
     "changePassword": "Change Password",
     "logout": "Logout",
     "hours": "hrs",
@@ -164,7 +161,7 @@
     "saved": "Settings saved!"
   },
   "footer": {
-    "desc": "Georgia's premium modded Minecraft network. Join thousands of players today.",
+    "desc": "Georgia's premium modded Minecraft network.",
     "quickLinks": "Quick Links",
     "legal": "Legal",
     "contact": "Contact",

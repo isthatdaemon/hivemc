@@ -6,11 +6,15 @@
     "news": "Новости",
     "rules": "Правила",
     "faq": "FAQ",
+    "more": "Ещё",
+    "howToPlay": "Инструкция",
+    "downloadLauncher": "Лаунчер",
     "discord": "Discord",
-    "login": "Вход",
-    "register": "Регистрация",
-    "dashboard": "Кабинет",
-    "cart": "Корзина"
+    "account": "Аккаунт",
+    "myProfile": "Мой профиль",
+    "settings": "Настройки",
+    "logout": "Выйти",
+    "balance": "Баланс"
   },
   "hero": {
     "badge": "Сервер онлайн",
@@ -18,9 +22,8 @@
     "title": "Открой новый мир Minecraft",
     "subtitle": "Присоединяйся к грузинскому модовому серверу Minecraft. Исследуй новые измерения, создавай механизмы и играй с друзьями.",
     "startPlaying": "Начать игру",
-    "joinDiscord": "Войти в Discord",
-    "copyIp": "Копировать IP",
-    "ipCopied": "IP сервера скопирован!",
+    "downloadLauncher": "Скачать лаунчер",
+    "howToPlay": "Инструкция",
     "playersOnline": "игроков онлайн"
   },
   "stats": {
@@ -48,10 +51,8 @@
     "title": "Выбери свой мир",
     "subtitle": "Три уникальных модпака для разных стилей игры.",
     "online": "Онлайн",
-    "offline": "Офлайн",
-    "maintenance": "Тех. работы",
     "players": "игроков",
-    "play": "Играть",
+    "play": "Начать игру",
     "details": "Подробнее",
     "requirements": "Системные требования",
     "modList": "Основные моды",
@@ -64,9 +65,8 @@
     "step1": { "title": "Создай аккаунт", "desc": "Зарегистрируйся с ником Minecraft и email." },
     "step2": { "title": "Скачай лаунчер", "desc": "Загрузи официальный лаунчер Hive Modded MC." },
     "step3": { "title": "Установи модпак", "desc": "Выбери сервер — моды загрузятся автоматически." },
-    "step4": { "title": "Зайди на сервер", "desc": "Нажми Играть и начни приключение!" },
-    "downloadBtn": "Скачать лаунчер",
-    "guideBtn": "Подробный гайд"
+    "step4": { "title": "Зайди на сервер", "desc": "Нажми Играть в лаунчере и начни приключение!" },
+    "downloadBtn": "Скачать лаунчер"
   },
   "store": {
     "eyebrow": "МАГАЗИН",
@@ -79,21 +79,20 @@
       "coins": "Hive Coins",
       "keys": "Ключи",
       "cosmetics": "Косметика",
-      "services": "Доп. услуги"
+      "services": "Услуги"
     },
     "popular": "Популярный",
     "topTier": "Топ ранг",
     "buy": "Купить",
-    "viewPerks": "Привилегии",
-    "addToCart": "В корзину",
-    "addedToCart": "Добавлено в корзину!",
-    "cartTitle": "Корзина",
-    "cartEmpty": "Корзина пуста",
-    "total": "Итого",
-    "checkout": "Оформить заказ",
+    "confirmTitle": "Подтверждение покупки",
+    "currentBalance": "Текущий баланс",
+    "remainingBalance": "Остаток после покупки",
+    "confirmPurchase": "Подтвердить покупку",
+    "cancel": "Отмена",
+    "topUp": "Пополнить баланс",
     "insufficient": "Недостаточно Hive Coins",
     "purchaseSuccess": "Покупка завершена!",
-    "purchaseDesc": "Демо-режим: товары добавлены в историю."
+    "topUpSuccess": "Баланс пополнен!"
   },
   "news": {
     "eyebrow": "НОВОСТИ",
@@ -118,10 +117,12 @@
   },
   "discord": {
     "title": "Присоединяйся к Discord",
-    "subtitle": "2,400+ игроков, розыгрыши, голосовые каналы и быстрая поддержка.",
+    "subtitle": "2,400+ игроков, розыгрыши и быстрая поддержка.",
     "btn": "Войти в Discord"
   },
   "auth": {
+    "loginTab": "Вход",
+    "registerTab": "Регистрация",
     "loginTitle": "Вход в аккаунт",
     "registerTitle": "Регистрация",
     "username": "Имя пользователя",
@@ -129,16 +130,13 @@
     "usernameOrEmail": "Ник или Email",
     "password": "Пароль",
     "confirmPassword": "Подтвердите пароль",
-    "rememberMe": "Запомнить меня",
-    "forgotPassword": "Забыли пароль?",
     "terms": "Я принимаю правила и условия сервера",
     "submitLogin": "Войти",
     "submitRegister": "Создать аккаунт",
-    "noAccount": "Нет аккаунта?",
-    "hasAccount": "Уже есть аккаунт?",
     "strengthWeak": "Слабый",
     "strengthMedium": "Средний",
     "strengthStrong": "Сильный",
+    "storeRestricted": "Войдите в аккаунт для доступа к магазину",
     "errors": {
       "required": "Заполните все обязательные поля",
       "email": "Введите корректный email",
@@ -156,7 +154,6 @@
     "playtime": "Время в игре",
     "registered": "Дата регистрации",
     "purchases": "История покупок",
-    "settings": "Настройки аккаунта",
     "changePassword": "Сменить пароль",
     "logout": "Выйти",
     "hours": "ч",

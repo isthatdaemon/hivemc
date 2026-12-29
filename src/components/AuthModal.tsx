@@ -64,7 +64,7 @@ export default function AuthModal() {
       loginMock(username.trim(), email.trim() || undefined);
       setPassword("");
       setConfirm("");
-    }, 650);
+    }, 550);
   };
 
   return (
@@ -98,12 +98,34 @@ export default function AuthModal() {
                 alt="Hive Modded MC Character"
                 width={380}
                 height={380}
-                className="h-full max-h-[380px] w-full rounded-xl object-cover"
+                className="h-full max-h-[390px] w-full rounded-xl object-cover"
               />
             </div>
 
             <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-4">
-              <h2 className="text-2xl font-bold text-white">
+              {/* Switchable Tabs */}
+              <div className="grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-[#0D0D0F] p-1">
+                <button
+                  type="button"
+                  onClick={() => { setError(""); setAuthModal("login"); }}
+                  className={`rounded-lg py-2 text-xs font-bold transition cursor-pointer ${
+                    authModal === "login" ? "bg-[#FFB800] text-black" : "text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  {t.auth.loginTab}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setError(""); setAuthModal("register"); }}
+                  className={`rounded-lg py-2 text-xs font-bold transition cursor-pointer ${
+                    authModal === "register" ? "bg-[#FFB800] text-black" : "text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  {t.auth.registerTab}
+                </button>
+              </div>
+
+              <h2 className="text-xl font-bold text-white">
                 {authModal === "login" ? t.auth.loginTitle : t.auth.registerTitle}
               </h2>
 
@@ -163,22 +185,14 @@ export default function AuthModal() {
                           key={lvl}
                           className={`h-1.5 flex-1 rounded-full ${
                             strength >= lvl
-                              ? strength === 1
-                                ? "bg-red-500"
-                                : strength === 2
-                                ? "bg-amber-400"
-                                : "bg-emerald-500"
+                              ? strength === 1 ? "bg-red-500" : strength === 2 ? "bg-amber-400" : "bg-emerald-500"
                               : "bg-white/10"
                           }`}
                         />
                       ))}
                     </div>
                     <span className="text-[11px] text-zinc-400">
-                      {strength === 1
-                        ? t.auth.strengthWeak
-                        : strength === 2
-                        ? t.auth.strengthMedium
-                        : t.auth.strengthStrong}
+                      {strength === 1 ? t.auth.strengthWeak : strength === 2 ? t.auth.strengthMedium : t.auth.strengthStrong}
                     </span>
                   </div>
                 )}
@@ -215,20 +229,6 @@ export default function AuthModal() {
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                 {authModal === "login" ? t.auth.submitLogin : t.auth.submitRegister}
               </button>
-
-              <p className="text-center text-xs text-zinc-400">
-                {authModal === "login" ? t.auth.noAccount : t.auth.hasAccount}{" "}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setError("");
-                    setAuthModal(authModal === "login" ? "register" : "login");
-                  }}
-                  className="font-semibold text-[#FFB800] hover:underline cursor-pointer"
-                >
-                  {authModal === "login" ? t.nav.register : t.nav.login}
-                </button>
-              </p>
             </form>
           </motion.div>
         </motion.div>

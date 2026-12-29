@@ -8,19 +8,19 @@ import { SITE_CONFIG } from "@/data/mockData";
 import type { Locale } from "@/types";
 
 export default function Footer() {
-  const { t, locale, setLocale } = useApp();
+  const { t, locale, setLocale, user } = useApp();
 
   return (
     <footer className="border-t border-white/10 bg-[#0A0A0C] text-zinc-400">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <div className="grid gap-10 md:grid-cols-4">
           <div className="space-y-4">
             <Link href="/" className="flex items-center gap-3">
               <Image
                 src="/images/logo.png"
                 alt="Hive Modded MC"
-                width={42}
-                height={42}
+                width={40}
+                height={40}
                 className="h-10 w-10 rounded-lg"
               />
               <span className="text-lg font-bold text-white">
@@ -49,7 +49,7 @@ export default function Footer() {
             <h4 className="mb-4 text-sm font-semibold text-white">{t.footer.quickLinks}</h4>
             <ul className="space-y-2 text-sm">
               <li><Link href="/servers" className="hover:text-[#FFB800]">{t.nav.servers}</Link></li>
-              <li><Link href="/store" className="hover:text-[#FFB800]">{t.nav.store}</Link></li>
+              {user && <li><Link href="/store" className="hover:text-[#FFB800]">{t.nav.store}</Link></li>}
               <li><Link href="/news" className="hover:text-[#FFB800]">{t.nav.news}</Link></li>
               <li><Link href="/rules" className="hover:text-[#FFB800]">{t.nav.rules}</Link></li>
               <li><Link href="/faq" className="hover:text-[#FFB800]">{t.nav.faq}</Link></li>
@@ -79,7 +79,6 @@ export default function Footer() {
                   Discord Community
                 </a>
               </li>
-              <li className="font-mono text-xs text-[#FFB800]">{SITE_CONFIG.serverIp}</li>
             </ul>
           </div>
         </div>

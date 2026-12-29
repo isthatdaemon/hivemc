@@ -10,10 +10,10 @@ import type {
 
 export const SITE_CONFIG = {
   name: "Hive Modded MC",
-  serverIp: "play.hivemodded.ge",
   discordUrl: "https://discord.gg/hivemodded",
   email: "support@hivemodded.ge",
   hcRate: 100, // 1 GEL = 100 HC
+  launcherVersion: "v2.4.1",
   stats: {
     onlinePlayers: 184,
     registeredPlayers: 4820,
@@ -29,7 +29,6 @@ export const SERVERS: ServerInfo[] = [
     name: "Hive Tech & Create",
     modpack: "Hive Industrial 1.21",
     version: "1.21.1 NeoForge",
-    ip: "tech.hivemodded.ge",
     status: "online",
     playersOnline: 96,
     playersMax: 150,
@@ -51,10 +50,10 @@ export const SERVERS: ServerInfo[] = [
     recRam: "8 GB",
     cpu: "Intel i5-9400 / Ryzen 5 3600",
     installSteps: [
-      { ka: "ჩამოტვირთე Hive Modded MC ლაუნჩერი", en: "Download the Hive Modded MC Launcher", ru: "Скачайте лаунчер Hive Modded MC" },
+      { ka: "ჩამოტვირთე ოფიციალური Hive Modded MC ლაუნჩერი", en: "Download the official Hive Modded MC Launcher", ru: "Скачайте официальный лаунчер Hive Modded MC" },
       { ka: "აირჩიე პროფილი «Hive Tech & Create»", en: "Select the «Hive Tech & Create» profile", ru: "Выберите профиль «Hive Tech & Create»" },
       { ka: "დააყენე 6-8 GB ოპერატიული მეხსიერება", en: "Allocate 6-8 GB of RAM", ru: "Выделите 6-8 ГБ оперативной памяти" },
-      { ka: "დააჭირე თამაშს და შეუერთდი სერვერს!", en: "Click Play and join the server!", ru: "Нажмите Играть и зайдите на сервер!" },
+      { ka: "დააჭირე თამაშს და შეუერთდი სერვერს ლაუნჩერიდან!", en: "Click Play and connect directly via the launcher!", ru: "Нажмите Играть и подключитесь через лаунчер!" },
     ],
   },
   {
@@ -62,7 +61,6 @@ export const SERVERS: ServerInfo[] = [
     name: "Amber Realms RPG",
     modpack: "Hive Arcane Fantasy",
     version: "1.21.1 NeoForge",
-    ip: "rpg.hivemodded.ge",
     status: "online",
     playersOnline: 58,
     playersMax: 120,
@@ -84,10 +82,10 @@ export const SERVERS: ServerInfo[] = [
     recRam: "8 GB",
     cpu: "Intel i5-10400 / Ryzen 5 5600",
     installSteps: [
-      { ka: "გახსენი Hive ლაუნჩერი", en: "Open the Hive Launcher", ru: "Откройте Hive Лаунчер" },
+      { ka: "გახსენი ოფიციალური Hive ლაუნჩერი", en: "Open the official Hive Launcher", ru: "Откройте официальный Hive Лаунчер" },
       { ka: "აირჩიე «Amber Realms RPG»", en: "Select «Amber Realms RPG»", ru: "Выберите «Amber Realms RPG»" },
       { ka: "დაელოდე მოდების ავტომატურ ჩატვირთვას", en: "Wait for automatic mod sync", ru: "Дождитесь автозагрузки модов" },
-      { ka: "შემოუერთდი ფანტაზიის სამყაროს!", en: "Enter the fantasy realm!", ru: "Войдите в мир фэнтези!" },
+      { ka: "დააჭირე თამაშს და შემოუერთდი ფანტაზიის სამყაროს!", en: "Click Play and enter the fantasy realm!", ru: "Нажмите Играть и войдите в мир фэнтези!" },
     ],
   },
   {
@@ -95,7 +93,6 @@ export const SERVERS: ServerInfo[] = [
     name: "Royal SkyHive",
     modpack: "Hive Skyblock Colony",
     version: "1.20.4 Fabric",
-    ip: "sky.hivemodded.ge",
     status: "online",
     playersOnline: 30,
     playersMax: 100,
@@ -117,10 +114,10 @@ export const SERVERS: ServerInfo[] = [
     recRam: "6 GB",
     cpu: "Intel i3-10100 / Ryzen 3 3100",
     installSteps: [
-      { ka: "ჩამოტვირთე Hive ლაუნჩერი", en: "Download the Hive Launcher", ru: "Скачайте лаунчер Hive" },
+      { ka: "ჩამოტვირთე ოფიციალური Hive ლაუნჩერი", en: "Download the official Hive Launcher", ru: "Скачайте официальный лаунчер Hive" },
       { ka: "აირჩიე «Royal SkyHive»", en: "Select «Royal SkyHive»", ru: "Выберите «Royal SkyHive»" },
       { ka: "გამოყავი 4-6 GB RAM", en: "Allocate 4-6 GB RAM", ru: "Выделите 4-6 ГБ ОЗУ" },
-      { ka: "შექმენი შენი კუნძული ბრძანებით /is", en: "Create your island with /is", ru: "Создайте остров командой /is" },
+      { ka: "შემოუერთდი ლაუნჩერიდან და შექმენი კუნძული /is", en: "Connect via the launcher and create your island with /is", ru: "Подключитесь через лаунчер и введите /is" },
     ],
   },
 ];
@@ -386,7 +383,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   { id: "f2", category: "mods", question: { ka: "მოდები ხელით უნდა დავაინსტალირო?", en: "Do I need to install mods manually?", ru: "Нужно ли ставить моды вручную?" }, answer: { ka: "არა! ჩვენი ოფიციალური ლაუნჩერი ყველა მოდს და განახლებას ავტომატურად იწერს.", en: "No! Our official launcher downloads and syncs every mod automatically.", ru: "Нет! Официальный лаунчер загружает все моды автоматически." } },
   { id: "f3", category: "versions", question: { ka: "რომელი Minecraft ვერსიებია მხარდაჭერილი?", en: "Which Minecraft versions are supported?", ru: "Какие версии Minecraft поддерживаются?" }, answer: { ka: "ამჟამად სერვერები მუშაობს 1.21.1 NeoForge და 1.20.4 Fabric ვერსიებზე.", en: "Our servers currently run on 1.21.1 NeoForge and 1.20.4 Fabric.", ru: "Серверы работают на 1.21.1 NeoForge и 1.20.4 Fabric." } },
   { id: "f4", category: "store", question: { ka: "რა არის Hive Coins (HC)?", en: "What are Hive Coins (HC)?", ru: "Что такое Hive Coins (HC)?" }, answer: { ka: "Hive Coins არის სერვერის ვირტუალური ვალუტა. კურსი: 1 ლარი = 100 HC.", en: "Hive Coins are our virtual store currency. Exchange rate: 1 GEL = 100 HC.", ru: "Hive Coins — виртуальная валюта магазина. Курс: 1 лари = 100 HC." } },
-  { id: "f5", category: "store", question: { ka: "რანგი სამუდამოა?", en: "Are purchased ranks permanent?", ru: "Ранги выдаются навсегда?" }, answer: { ka: "დიახ! ყველა შეძენილი რანგი მოქმედებს სამუდამოდ და ინარჩუნება სეზონების განახლებისას.", en: "Yes! All ranks are permanent and carry over across seasonal wipes.", ru: "Да! Все ранги действуют навсегда и сохраняются при вайпах." } },
+  { id: "f5", category: "store", question: { ka: "რანგი სამუდამოა?", en: "Are purchased ranks permanent?", ru: "Рანги выдаются навсегда?" }, answer: { ka: "დიახ! ყველა შეძენილი რანგი მოქმედებს სამუდამოდ და ინარჩუნება სეზონების განახლებისას.", en: "Yes! All ranks are permanent and carry over across seasonal wipes.", ru: "Да! Все ранги действуют навсегда и сохраняются при вайпах." } },
   { id: "f6", category: "tech", question: { ka: "თამაში მიჭედავს, რა ვქნა?", en: "My game is lagging, what should I do?", ru: "Игра лагает, что делать?" }, answer: { ka: "გამოყავი ლაუნჩერში მინიმუმ 6 GB RAM, გამორთე შედერები და დაუკავშირდი მხარდაჭერას Discord-ში.", en: "Allocate at least 6 GB of RAM in the launcher, disable shaders, or ask for help in Discord.", ru: "Выделите минимум 6 ГБ ОЗУ в лаунчере, отключите шейдеры или напишите в Discord." } },
 ];
 

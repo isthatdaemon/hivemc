@@ -4,8 +4,8 @@ import React from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft, Copy, Cpu, HardDrive } from "lucide-react";
-import { SERVERS } from "@/data/mockData";
+import { ArrowLeft, Cpu, Download, HardDrive } from "lucide-react";
+import { SERVERS, SITE_CONFIG } from "@/data/mockData";
 import { useApp } from "@/context/AppContext";
 
 export default function ServerDetailPage() {
@@ -14,7 +14,7 @@ export default function ServerDetailPage() {
   const srv = SERVERS.find((s) => s.id === params?.id) || SERVERS[0];
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8 space-y-8">
+    <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 space-y-8">
       <Link href="/servers" className="inline-flex items-center gap-2 text-sm text-[#FFB800] hover:underline">
         <ArrowLeft className="h-4 w-4" /> {t.servers.backToServers}
       </Link>
@@ -28,10 +28,10 @@ export default function ServerDetailPage() {
             <h1 className="text-3xl font-extrabold text-white sm:text-4xl">{srv.name}</h1>
           </div>
           <button
-            onClick={() => pushToast(`${t.hero.ipCopied} (${srv.ip})`, "success")}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#FFB800] px-4 py-2.5 font-mono text-sm font-bold text-black cursor-pointer"
+            onClick={() => pushToast(`HiveModdedMC-Launcher.exe (${SITE_CONFIG.launcherVersion})`, "info")}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#FFB800] px-5 py-2.5 text-sm font-bold text-black hover:brightness-110 cursor-pointer"
           >
-            <Copy className="h-4 w-4" /> {srv.ip}
+            <Download className="h-4 w-4" /> {t.hero.downloadLauncher}
           </button>
         </div>
       </div>

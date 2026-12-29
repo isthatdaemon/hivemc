@@ -3,14 +3,15 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { SERVERS } from "@/data/mockData";
+import { Download } from "lucide-react";
+import { SERVERS, SITE_CONFIG } from "@/data/mockData";
 import { useApp } from "@/context/AppContext";
 
 export default function ServersPage() {
   const { t, locale, pushToast } = useApp();
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
       <div className="mb-10">
         <p className="text-xs font-bold tracking-widest text-[#FFB800] uppercase">{t.servers.eyebrow}</p>
         <h1 className="mt-2 text-4xl font-extrabold text-white">{t.servers.title}</h1>
@@ -37,9 +38,10 @@ export default function ServersPage() {
                     {t.servers.details}
                   </Link>
                   <button
-                    onClick={() => pushToast(`${t.hero.ipCopied} (${srv.ip})`, "success")}
-                    className="flex-1 rounded-xl bg-[#FFB800] py-2.5 text-sm font-bold text-black cursor-pointer"
+                    onClick={() => pushToast(`HiveModdedMC-Launcher.exe (${SITE_CONFIG.launcherVersion})`, "info")}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#FFB800] py-2.5 text-sm font-bold text-black cursor-pointer"
                   >
+                    <Download className="h-3.5 w-3.5" />
                     {t.servers.play}
                   </button>
                 </div>

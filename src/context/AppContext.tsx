@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
-import type { Locale, CartItem, UserProfile, ToastMessage, StoreCategory } from "@/types";
+import type { Locale, UserProfile, ToastMessage, PurchaseItemPreview } from "@/types";
 import { DEFAULT_USER } from "@/data/mockData";
 import ka from "@/locales/ka.json";
 import en from "@/locales/en.json";
@@ -16,13 +16,10 @@ interface AppContextValue {
   user: UserProfile | null;
   loginMock: (username: string, email?: string) => void;
   logoutMock: () => void;
-  cart: CartItem[];
-  addToCart: (item: Omit<CartItem, "quantity">) => void;
-  updateQty: (id: string, delta: number) => void;
-  removeFromCart: (id: string) => void;
-  checkoutMock: () => boolean;
-  isCartOpen: boolean;
-  setCartOpen: (open: boolean) => void;
+  purchaseItem: PurchaseItemPreview | null;
+  openPurchaseModal: (item: PurchaseItemPreview | null) => void;
+  confirmPurchaseMock: () => boolean;
+  topUpMock: (amountHC: number) => void;
   authModal: "login" | "register" | null;
   setAuthModal: (mode: "login" | "register" | null) => void;
   toasts: ToastMessage[];
@@ -34,8 +31,7 @@ const AppContext = createContext<AppContextValue | null>(null);
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>("ka");
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [cart, setCart] = useState<CartItem[]>([]);
-  const [isCartOpen, setCartOpen] = useState(false);
+  const [purchaseItem, setPurchaseItem] = useState<PurchaseItemPreview | null>(null);
   const [authModal, setAuthModal] = useState<"login" | "register" | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
@@ -44,6 +40,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const saved = window.localStorage.getItem("hive_locale") as Locale | null;
       if (saved && (saved === "ka" || saved === "en" || saved === "ru")) {
         setLocaleState(saved);
+        document.documentElement.lang = saved;
       }
     } catch {
       // Ignore storage errors
@@ -83,65 +80,83 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const logoutMock = useCallback(() => {
     setUser(null);
-    pushToast(locale === "ka" ? "გამოხვედით ანგარიშიდან" : locale === "ru" ? "Вы вышли из аккаунта" : "Signed out", "info");
+    setPurchaseItem(null);
+    pushToast(
+      locale === "ka" ? "გამოხვედით ანგარიშიდან" : locale === "ru" ? "Вы вышли из аккаунта" : "Signed out",
+      "info"
+    );
   }, [locale, pushToast]);
 
-  const addToCart = useCallback(
-    (item: Omit<CartItem, "quantity">) => {
-      setCart((prev) => {
-        const existing = prev.find((c) => c.id === item.id);
-        if (existing) {
-          return prev.map((c) => (c.id === item.id ? { ...c, quantity: c.quantity + 1 } : c));
-        }
-        return [...prev, { ...item, quantity: 1 }];
-      });
-      pushToast(`${item.name} — ${DICTS[locale].store.addedToCart}`, "success");
+  const openPurchaseModal = useCallback(
+    (item: PurchaseItemPreview | null) => {
+      if (item && !user) {
+        setAuthModal("login");
+        pushToast(DICTS[locale].auth.storeRestricted, "info");
+        return;
+      }
+      setPurchaseItem(item);
     },
-    [locale, pushToast]
+    [user, locale, pushToast]
   );
 
-  const updateQty = useCallback((id: string, delta: number) => {
-    setCart((prev) =>
-      prev
-        .map((c) => (c.id === id ? { ...c, quantity: c.quantity + delta } : c))
-        .filter((c) => c.quantity > 0)
-    );
-  }, []);
+  const topUpMock = useCallback(
+    (amountHC: number) => {
+      if (!user) {
+        setAuthModal("login");
+        return;
+      }
+      const now = new Date().toISOString().slice(0, 10);
+      setUser({
+        ...user,
+        hiveCoins: user.hiveCoins + amountHC,
+        purchases: [
+          {
+            id: `TOP-${Date.now().toString().slice(-4)}`,
+            item: `+${amountHC.toLocaleString()} Hive Coins`,
+            category: "coins",
+            amountHC,
+            date: now,
+            status: "completed",
+          },
+          ...user.purchases,
+        ],
+      });
+      pushToast(`${DICTS[locale].store.topUpSuccess} (+${amountHC.toLocaleString()} HC)`, "success");
+    },
+    [user, locale, pushToast]
+  );
 
-  const removeFromCart = useCallback((id: string) => {
-    setCart((prev) => prev.filter((c) => c.id !== id));
-  }, []);
-
-  const checkoutMock = useCallback(() => {
-    if (!user) {
-      setCartOpen(false);
-      setAuthModal("login");
-      return false;
+  const confirmPurchaseMock = useCallback(() => {
+    if (!user || !purchaseItem) return false;
+    if (purchaseItem.isTopUp || purchaseItem.category === "coins") {
+      topUpMock(purchaseItem.priceHC + (purchaseItem.bonusHC || 0));
+      setPurchaseItem(null);
+      return true;
     }
-    const total = cart.reduce((acc, c) => acc + c.priceHC * c.quantity, 0);
-    if (total > user.hiveCoins) {
+    if (purchaseItem.priceHC > user.hiveCoins) {
       pushToast(DICTS[locale].store.insufficient, "error");
       return false;
     }
     const now = new Date().toISOString().slice(0, 10);
-    const newRecords = cart.map((c, idx) => ({
-      id: `ORD-${Date.now().toString().slice(-4)}${idx}`,
-      item: `${c.name} x${c.quantity}`,
-      category: c.category as StoreCategory,
-      amountHC: c.priceHC * c.quantity,
-      date: now,
-      status: "completed" as const,
-    }));
     setUser({
       ...user,
-      hiveCoins: user.hiveCoins - total,
-      purchases: [...newRecords, ...user.purchases],
+      hiveCoins: user.hiveCoins - purchaseItem.priceHC,
+      purchases: [
+        {
+          id: `ORD-${Date.now().toString().slice(-4)}`,
+          item: purchaseItem.name,
+          category: purchaseItem.category,
+          amountHC: purchaseItem.priceHC,
+          date: now,
+          status: "completed",
+        },
+        ...user.purchases,
+      ],
     });
-    setCart([]);
-    setCartOpen(false);
+    setPurchaseItem(null);
     pushToast(DICTS[locale].store.purchaseSuccess, "success");
     return true;
-  }, [user, cart, locale, pushToast]);
+  }, [user, purchaseItem, locale, pushToast, topUpMock]);
 
   return (
     <AppContext.Provider
@@ -152,13 +167,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         user,
         loginMock,
         logoutMock,
-        cart,
-        addToCart,
-        updateQty,
-        removeFromCart,
-        checkoutMock,
-        isCartOpen,
-        setCartOpen,
+        purchaseItem,
+        openPurchaseModal,
+        confirmPurchaseMock,
+        topUpMock,
         authModal,
         setAuthModal,
         toasts,

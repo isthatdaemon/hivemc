@@ -5,7 +5,7 @@ import { AppProvider } from "@/context/AppContext";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import AuthModal from "@/components/AuthModal";
-import CartDrawer from "@/components/CartDrawer";
+import PurchaseModal from "@/components/PurchaseModal";
 import ToastContainer from "@/components/ToastContainer";
 
 const notoGeorgian = Noto_Sans_Georgian({
@@ -57,7 +57,7 @@ export default function RootLayout({
           <main className="min-h-[70vh]">{children}</main>
           <Footer />
           <AuthModal />
-          <CartDrawer />
+          <PurchaseModal />
           <ToastContainer />
         </AppProvider>
       </body>

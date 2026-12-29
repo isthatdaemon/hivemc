@@ -4,21 +4,12 @@ import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { Copy, Play, Shield, Cpu, Users, RefreshCw, Sparkles, Headphones, Download, ArrowRight } from "lucide-react";
+import { Play, Shield, Cpu, Users, RefreshCw, Sparkles, Headphones, Download, ArrowRight, BookOpen } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { SITE_CONFIG, SERVERS, NEWS_ARTICLES } from "@/data/mockData";
 
 export default function HomePage() {
-  const { t, locale, pushToast, setAuthModal } = useApp();
-
-  const copyIp = async () => {
-    try {
-      await navigator.clipboard.writeText(SITE_CONFIG.serverIp);
-    } catch {
-      // Fallback ignored
-    }
-    pushToast(`${t.hero.ipCopied} (${SITE_CONFIG.serverIp})`, "success");
-  };
+  const { t, locale, pushToast } = useApp();
 
   const features = [
     { key: "mods", icon: Sparkles, data: t.features.items.mods },
@@ -46,7 +37,7 @@ export default function HomePage() {
           <div className="absolute inset-0 bg-gradient-to-t from-[#0D0D0F] via-[#0D0D0F]/70 to-[#0D0D0F]/45" />
         </div>
 
-        <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:px-8 lg:py-24">
+        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:py-24">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -75,28 +66,27 @@ export default function HomePage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <button
-                onClick={() => setAuthModal("register")}
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#FFB800] to-[#FF8A00] px-6 py-3.5 text-sm font-bold text-black gold-glow hover:brightness-110 cursor-pointer"
+              <a
+                href="#how-to-play"
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#FFB800] to-[#FF8A00] px-6 py-3.5 text-sm font-bold text-black gold-glow hover:brightness-110"
               >
                 <Play className="h-4 w-4 fill-black" />
                 {t.hero.startPlaying}
-              </button>
-              <a
-                href={SITE_CONFIG.discordUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-[#18181B]/90 px-6 py-3.5 text-sm font-semibold text-white hover:border-[#FFB800]/50"
-              >
-                {t.hero.joinDiscord}
               </a>
               <button
-                onClick={copyIp}
-                className="inline-flex items-center gap-2 rounded-xl border border-[#FFB800]/35 bg-[#18181B] px-4 py-3.5 font-mono text-sm text-[#FFB800] hover:bg-[#FFB800]/10 cursor-pointer"
+                onClick={() => pushToast(`HiveModdedMC-Launcher.exe (${SITE_CONFIG.launcherVersion})`, "info")}
+                className="inline-flex items-center gap-2 rounded-xl border border-[#FFB800]/40 bg-[#18181B] px-5 py-3.5 text-sm font-semibold text-[#FFB800] hover:bg-[#FFB800]/10 cursor-pointer"
               >
-                <Copy className="h-4 w-4" />
-                {SITE_CONFIG.serverIp}
+                <Download className="h-4 w-4" />
+                {t.hero.downloadLauncher}
               </button>
+              <a
+                href="#how-to-play"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-[#18181B]/90 px-5 py-3.5 text-sm font-semibold text-white hover:border-[#FFB800]/50"
+              >
+                <BookOpen className="h-4 w-4" />
+                {t.hero.howToPlay}
+              </a>
             </div>
           </motion.div>
 
@@ -111,8 +101,8 @@ export default function HomePage() {
               <Image
                 src="/images/hero-knight.jpg"
                 alt="Hive Modded MC Knight"
-                width={380}
-                height={500}
+                width={360}
+                height={470}
                 className="relative rounded-2xl border border-[#FFB800]/25 shadow-2xl object-cover"
                 priority
               />
@@ -122,7 +112,7 @@ export default function HomePage() {
       </section>
 
       {/* Stats */}
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
           {stats.map((s) => (
             <div key={s.label} className="rounded-2xl border border-white/10 bg-[#18181B] p-5 text-center">
@@ -135,8 +125,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Why Choose Us */}
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+      {/* Features */}
+      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <div className="mb-10 text-center">
           <p className="text-xs font-bold tracking-widest text-[#FFB800] uppercase">{t.features.eyebrow}</p>
           <h2 className="mt-2 text-3xl font-bold text-white sm:text-4xl">{t.features.title}</h2>
@@ -146,10 +136,7 @@ export default function HomePage() {
           {features.map((f) => {
             const Icon = f.icon;
             return (
-              <div
-                key={f.key}
-                className="group rounded-2xl border border-white/10 bg-[#18181B] p-6 transition hover:-translate-y-1 hover:border-[#FFB800]/40"
-              >
+              <div key={f.key} className="rounded-2xl border border-white/10 bg-[#18181B] p-6 transition hover:-translate-y-1 hover:border-[#FFB800]/40">
                 <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#FFB800]/15 text-[#FFB800]">
                   <Icon className="h-5 w-5" />
                 </div>
@@ -162,7 +149,7 @@ export default function HomePage() {
       </section>
 
       {/* Servers */}
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-bold tracking-widest text-[#FFB800] uppercase">{t.servers.eyebrow}</p>
@@ -198,16 +185,14 @@ export default function HomePage() {
                     </div>
                   </div>
                   <div className="mt-5 flex gap-2">
-                    <Link
-                      href={`/servers/${srv.id}`}
-                      className="flex-1 rounded-xl border border-white/15 py-2.5 text-center text-sm font-semibold text-white hover:border-[#FFB800]/50"
-                    >
+                    <Link href={`/servers/${srv.id}`} className="flex-1 rounded-xl border border-white/15 py-2.5 text-center text-sm font-semibold text-white hover:border-[#FFB800]/50">
                       {t.servers.details}
                     </Link>
                     <button
-                      onClick={() => pushToast(`${t.hero.ipCopied} (${srv.ip})`, "success")}
-                      className="flex-1 rounded-xl bg-[#FFB800] py-2.5 text-sm font-bold text-black hover:brightness-110 cursor-pointer"
+                      onClick={() => pushToast(`HiveModdedMC-Launcher.exe (${SITE_CONFIG.launcherVersion})`, "info")}
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#FFB800] py-2.5 text-sm font-bold text-black hover:brightness-110 cursor-pointer"
                     >
+                      <Download className="h-3.5 w-3.5" />
                       {t.servers.play}
                     </button>
                   </div>
@@ -219,7 +204,7 @@ export default function HomePage() {
       </section>
 
       {/* How to Play */}
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+      <section id="how-to-play" className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <div className="rounded-3xl border border-[#FFB800]/20 bg-[#18181B] p-8 sm:p-12">
           <div className="mb-10 text-center">
             <p className="text-xs font-bold tracking-widest text-[#FFB800] uppercase">{t.howToPlay.eyebrow}</p>
@@ -238,7 +223,7 @@ export default function HomePage() {
           </div>
           <div className="mt-8 flex justify-center">
             <button
-              onClick={() => pushToast("HiveModdedMC-Launcher.exe (Demo)", "info")}
+              onClick={() => pushToast(`HiveModdedMC-Launcher.exe (${SITE_CONFIG.launcherVersion})`, "info")}
               className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#FFB800] to-[#FF8A00] px-7 py-3.5 text-sm font-bold text-black hover:brightness-110 cursor-pointer"
             >
               <Download className="h-4 w-4" />
@@ -249,7 +234,7 @@ export default function HomePage() {
       </section>
 
       {/* Latest News */}
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <div className="mb-8 flex items-end justify-between">
           <div>
             <p className="text-xs font-bold tracking-widest text-[#FFB800] uppercase">{t.news.eyebrow}</p>
@@ -281,7 +266,7 @@ export default function HomePage() {
       </section>
 
       {/* Discord CTA */}
-      <section className="mx-auto max-w-7xl px-4 pb-20 pt-8 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-6xl px-4 pb-20 pt-8 sm:px-6">
         <div className="relative overflow-hidden rounded-3xl border border-[#5865F2]/30 bg-[#18181B]">
           <Image src="/images/discord-banner.jpg" alt="Discord Community" fill className="object-cover opacity-35" />
           <div className="relative z-10 flex flex-col items-start justify-between gap-6 bg-gradient-to-r from-[#0D0D0F]/90 via-[#0D0D0F]/75 to-transparent p-8 sm:p-12 md:flex-row md:items-center">

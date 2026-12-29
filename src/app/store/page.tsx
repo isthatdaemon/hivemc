@@ -1,15 +1,41 @@
 "use client";
 
-import React, { useState } from "react";
-import { Check, Coins, Crown, Key, Shield, Sparkles, Wand2 } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import Image from "next/image";
+import { Check, Coins, Crown, Key, Lock, Shield, Sparkles, User, Wand2 } from "lucide-react";
 import { RANKS, STORE_PRODUCTS } from "@/data/mockData";
 import { useApp } from "@/context/AppContext";
 import RankBadge from "@/components/RankBadge";
 import type { StoreCategory } from "@/types";
 
 export default function StorePage() {
-  const { t, locale, addToCart, user } = useApp();
+  const { t, locale, user, setAuthModal, openPurchaseModal } = useApp();
   const [cat, setCat] = useState<StoreCategory>("ranks");
+
+  useEffect(() => {
+    if (!user) {
+      setAuthModal("login");
+    }
+  }, [user, setAuthModal]);
+
+  if (!user) {
+    return (
+      <div className="mx-auto flex max-w-md flex-col items-center justify-center px-4 py-24 text-center space-y-5">
+        <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[#FFB800]/30 bg-[#18181B] text-[#FFB800]">
+          <Lock className="h-7 w-7" />
+        </div>
+        <h1 className="text-2xl font-extrabold text-white">{t.store.title}</h1>
+        <p className="text-sm text-zinc-400">{t.auth.storeRestricted}</p>
+        <button
+          onClick={() => setAuthModal("login")}
+          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#FFB800] to-[#FF8A00] px-6 py-3 text-sm font-bold text-black cursor-pointer"
+        >
+          <User className="h-4 w-4" />
+          {t.nav.account}
+        </button>
+      </div>
+    );
+  }
 
   const tabs: { id: StoreCategory; label: string }[] = [
     { id: "ranks", label: t.store.categories.ranks },
@@ -31,20 +57,21 @@ export default function StorePage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-bold tracking-widest text-[#FFB800] uppercase">{t.store.eyebrow}</p>
           <h1 className="mt-2 text-4xl font-extrabold text-white">{t.store.title}</h1>
           <p className="mt-2 text-zinc-400">{t.store.subtitle}</p>
         </div>
-        <div className="rounded-xl border border-[#FFB800]/30 bg-[#18181B] px-4 py-2.5 text-sm">
-          <span className="text-zinc-400">{t.store.rateNote}</span>
-          {user && (
-            <span className="ml-3 font-bold text-[#FFB800]">
+        <div className="flex items-center gap-3 rounded-2xl border border-[#FFB800]/30 bg-[#18181B] px-4 py-2.5 text-sm">
+          <Image src="/images/hive-coin.jpg" alt="Hive Coin" width={28} height={28} className="h-7 w-7 rounded-full object-cover" />
+          <div>
+            <p className="text-[11px] text-zinc-400">{t.store.rateNote}</p>
+            <p className="font-bold text-[#FFB800]">
               {t.store.balance}: {user.hiveCoins.toLocaleString()} HC
-            </span>
-          )}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -101,9 +128,10 @@ export default function StorePage() {
               </ul>
               <button
                 onClick={() =>
-                  addToCart({
+                  openPurchaseModal({
                     id: `rank-${rank.id}`,
                     name: `${rank.name} Rank`,
+                    description: rank.description[locale],
                     category: "ranks",
                     priceHC: rank.priceHC,
                     priceGEL: rank.priceGEL,
@@ -113,7 +141,7 @@ export default function StorePage() {
                 className="w-full rounded-xl py-3 text-sm font-bold text-black transition hover:brightness-110 cursor-pointer"
                 style={{ backgroundColor: rank.color }}
               >
-                {t.store.addToCart}
+                {t.store.buy}
               </button>
             </div>
           ))}
@@ -142,18 +170,21 @@ export default function StorePage() {
                 </div>
                 <button
                   onClick={() =>
-                    addToCart({
+                    openPurchaseModal({
                       id: prod.id,
                       name: prod.name[locale],
+                      description: prod.description[locale],
                       category: prod.category,
                       priceHC: prod.priceHC,
                       priceGEL: prod.priceGEL,
                       color: prod.color,
+                      isTopUp: prod.category === "coins",
+                      bonusHC: prod.bonusHC,
                     })
                   }
                   className="w-full rounded-xl bg-[#FFB800] py-2.5 text-sm font-bold text-black hover:brightness-110 cursor-pointer"
                 >
-                  {t.store.addToCart}
+                  {prod.category === "coins" ? t.store.topUp : t.store.buy}
                 </button>
               </div>
             );

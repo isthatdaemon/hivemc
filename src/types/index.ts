@@ -13,7 +13,6 @@ export interface ServerInfo {
   name: string;
   modpack: string;
   version: string;
-  ip: string;
   status: ServerStatus;
   playersOnline: number;
   playersMax: number;
@@ -59,14 +58,17 @@ export interface StoreProduct {
   bonusHC?: number;
 }
 
-export interface CartItem {
+export interface PurchaseItemPreview {
   id: string;
   name: string;
+  description: string;
   category: StoreCategory;
   priceHC: number;
   priceGEL: number;
-  quantity: number;
   color: string;
+  image?: string;
+  isTopUp?: boolean;
+  bonusHC?: number;
 }
 
 export type NewsCategory = "updates" | "announcements" | "events" | "maintenance";
