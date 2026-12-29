@@ -113,13 +113,18 @@ export interface PurchaseRecord {
 }
 
 export interface UserProfile {
+  id?: string;
+  playerUuid?: string;
   username: string;
   email: string;
+  emailVerified?: boolean;
+  accountStatus?: string;
   rank: string;
   rankColor: string;
   hiveCoins: number;
   playtimeHours: number;
   registeredAt: string;
+  lastLoginAt?: string | null;
   purchases: PurchaseRecord[];
 }
 

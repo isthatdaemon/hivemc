@@ -112,7 +112,7 @@ export default function DashboardPage() {
   const [securityAlerts, setSecurityAlerts] = useState(true);
   const [visibility, setVisibility] = useState<"public" | "friends" | "private">("public");
 
-  const playerUuid = "3f8c2a1b-94d0-37e1-a5c4-0b8e72d91f44";
+  const playerUuid = user.playerUuid || "Not assigned yet";
   const nextNickDate = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
 
   if (!user) {
@@ -322,7 +322,7 @@ export default function DashboardPage() {
                     </div>
                     <div className="rounded-xl border border-white/10 bg-[#0D0D0F] p-3">
                       <p className="text-[11px] text-zinc-500">Email</p>
-                      <p className="mt-1 text-sm font-bold text-[#22C55E]">Verified</p>
+                      <p className={`mt-1 text-sm font-bold ${user.emailVerified ? "text-[#22C55E]" : "text-amber-400"}`}>{user.emailVerified ? "Verified" : "Unverified"}</p>
                     </div>
                   </div>
 

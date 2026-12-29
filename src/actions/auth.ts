@@ -232,3 +232,72 @@ export async function deleteAccountAction(confirmationText: string): Promise<Act
   await supabase.auth.signOut();
   return { ok: true };
 }
+
+export async function getCurrentSessionUser() {
+  if (!isSupabaseConfigured()) return null;
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return null;
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+
+  const admin = createSupabaseAdminClient();
+
+  const [profileRes, walletRes, statsRes, ranksRes, purchasesRes] = await Promise.all([
+    admin.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+    admin.from("wallets").select("balance_hc").eq("user_id", user.id).maybeSingle(),
+    admin.from("player_statistics").select("total_playtime_seconds").eq("user_id", user.id).maybeSingle(),
+    admin
+      .from("player_ranks")
+      .select("rank_id, expires_at, ranks(name, color, priority)")
+      .eq("user_id", user.id)
+      .eq("is_active", true),
+    admin
+      .from("purchases")
+      .select("id, item_name, category, amount_hc, status, created_at")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(50),
+  ]);
+
+  const profile = profileRes.data;
+  const activeRanks = (ranksRes.data || [])
+    .filter((r: { expires_at: string | null }) => !r.expires_at || new Date(r.expires_at).getTime() > Date.now())
+    .map((r: { rank_id: string; ranks: { name: string; color: string; priority: number } | { name: string; color: string; priority: number }[] | null }) => {
+      const rankRow = Array.isArray(r.ranks) ? r.ranks[0] : r.ranks;
+      return {
+        name: rankRow?.name || r.rank_id.toUpperCase(),
+        color: rankRow?.color || "#A1A1AA",
+        priority: rankRow?.priority ?? 0,
+      };
+    })
+    .sort((a: { priority: number }, b: { priority: number }) => b.priority - a.priority);
+
+  const primaryRank = activeRanks[0] || { name: "PLAYER", color: "#A1A1AA" };
+  const playtimeSeconds = Number(statsRes.data?.total_playtime_seconds ?? 0);
+
+  return {
+    id: user.id,
+    playerUuid: profile?.player_uuid || undefined,
+    username: profile?.username || (user.user_metadata?.username as string) || user.email?.split("@")[0] || "Player",
+    email: profile?.email || user.email || "",
+    emailVerified: Boolean(user.email_confirmed_at),
+    accountStatus: profile?.account_status || "active",
+    rank: primaryRank.name,
+    rankColor: primaryRank.color,
+    hiveCoins: Number(walletRes.data?.balance_hc ?? 0),
+    playtimeHours: Math.round((playtimeSeconds / 3600) * 10) / 10,
+    registeredAt: (profile?.created_at || user.created_at || new Date().toISOString()).slice(0, 10),
+    lastLoginAt: profile?.last_login_at || null,
+    purchases: (purchasesRes.data || []).map((p: { id: string; item_name: string; category: string; amount_hc: number; status: string; created_at: string }) => ({
+      id: p.id,
+      item: p.item_name,
+      category: p.category as "ranks" | "coins" | "keys" | "cosmetics" | "services",
+      amountHC: Number(p.amount_hc),
+      date: (p.created_at || "").slice(0, 10),
+      status: (p.status === "pending" ? "pending" : "completed") as "completed" | "pending",
+    })),
+  };
+}

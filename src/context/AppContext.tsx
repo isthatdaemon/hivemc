@@ -2,7 +2,8 @@
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
 import type { Locale, UserProfile, ToastMessage, PurchaseItemPreview } from "@/types";
-import { DEFAULT_USER } from "@/data/mockData";
+import { getCurrentSessionUser, logoutAction } from "@/actions/auth";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import ka from "@/locales/ka.json";
 import en from "@/locales/en.json";
 import ru from "@/locales/ru.json";
@@ -14,8 +15,9 @@ interface AppContextValue {
   setLocale: (loc: Locale) => void;
   t: typeof ka;
   user: UserProfile | null;
-  loginMock: (username: string, email?: string) => void;
-  logoutMock: () => void;
+  authLoading: boolean;
+  refreshUser: () => Promise<UserProfile | null>;
+  logoutMock: () => Promise<void>;
   purchaseItem: PurchaseItemPreview | null;
   openPurchaseModal: (item: PurchaseItemPreview | null) => void;
   confirmPurchaseMock: () => boolean;
@@ -31,10 +33,33 @@ const AppContext = createContext<AppContextValue | null>(null);
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>("ka");
   const [user, setUser] = useState<UserProfile | null>(null);
+  const [authLoading, setAuthLoading] = useState<boolean>(true);
   const [purchaseItem, setPurchaseItem] = useState<PurchaseItemPreview | null>(null);
   const [authModal, setAuthModal] = useState<"login" | "register" | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
+  const pushToast = useCallback((text: string, type: ToastMessage["type"] = "success") => {
+    const id = `${Date.now()}-${Math.random()}`;
+    setToasts((prev) => [...prev, { id, type, text }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((item) => item.id !== id));
+    }, 3400);
+  }, []);
+
+  const refreshUser = useCallback(async (): Promise<UserProfile | null> => {
+    try {
+      const profile = await getCurrentSessionUser();
+      setUser(profile);
+      return profile;
+    } catch {
+      setUser(null);
+      return null;
+    } finally {
+      setAuthLoading(false);
+    }
+  }, []);
+
+  // Load saved locale
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem("hive_locale") as Locale | null;
@@ -47,6 +72,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  // Hydrate REAL Supabase Auth session on page load & keep in sync on auth state changes
+  useEffect(() => {
+    refreshUser();
+
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return;
+
+    const { data: listener } = supabase.auth.onAuthStateChange((event: string) => {
+      if (event === "SIGNED_OUT") {
+        setUser(null);
+        setPurchaseItem(null);
+      } else if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") {
+        refreshUser();
+      }
+    });
+
+    return () => {
+      listener?.subscription?.unsubscribe();
+    };
+  }, [refreshUser]);
+
   const setLocale = useCallback((loc: Locale) => {
     setLocaleState(loc);
     try {
@@ -57,32 +103,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.lang = loc;
   }, []);
 
-  const pushToast = useCallback((text: string, type: ToastMessage["type"] = "success") => {
-    const id = `${Date.now()}-${Math.random()}`;
-    setToasts((prev) => [...prev, { id, type, text }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((item) => item.id !== id));
-    }, 3200);
-  }, []);
-
-  const loginMock = useCallback(
-    (username: string, email?: string) => {
-      setUser({
-        ...DEFAULT_USER,
-        username: username || DEFAULT_USER.username,
-        email: email || DEFAULT_USER.email,
-      });
-      setAuthModal(null);
-      pushToast(DICTS[locale].auth.successLogin, "success");
-    },
-    [locale, pushToast]
-  );
-
-  const logoutMock = useCallback(() => {
+  const logoutMock = useCallback(async () => {
+    try {
+      await logoutAction();
+      const supabase = getSupabaseBrowserClient();
+      if (supabase) await supabase.auth.signOut();
+    } catch {
+      // Ignore signout cleanup errors
+    }
     setUser(null);
     setPurchaseItem(null);
     pushToast(
-      locale === "ka" ? "გამოხვედით ანგარიშიდან" : locale === "ru" ? "Вы вышли из аккаунта" : "Signed out",
+      locale === "ka"
+        ? "გამოხვედით ანგარიშიდან"
+        : locale === "ru"
+          ? "Вы вышли из аккаунта"
+          : "Signed out",
       "info"
     );
   }, [locale, pushToast]);
@@ -100,30 +136,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const topUpMock = useCallback(
-    (amountHC: number) => {
-      if (!user) {
-        setAuthModal("login");
-        return;
-      }
-      const now = new Date().toISOString().slice(0, 10);
-      setUser({
-        ...user,
-        hiveCoins: user.hiveCoins + amountHC,
-        purchases: [
-          {
-            id: `TOP-${Date.now().toString().slice(-4)}`,
-            item: `+${amountHC.toLocaleString()} Hive Coins`,
-            category: "coins",
-            amountHC,
-            date: now,
-            status: "completed",
-          },
-          ...user.purchases,
-        ],
-      });
-      pushToast(`${DICTS[locale].store.topUpSuccess} (+${amountHC.toLocaleString()} HC)`, "success");
+    (_amountHC: number) => {
+      pushToast(
+        locale === "ka"
+          ? "რეალური გადახდის სისტემა დროებით გამორთულია."
+          : locale === "ru"
+            ? "Онлайн-оплата временно отключена до подключения провайдера."
+            : "Real-money top-ups are disabled until a payment provider is connected.",
+        "info"
+      );
     },
-    [user, locale, pushToast]
+    [locale, pushToast]
   );
 
   const confirmPurchaseMock = useCallback(() => {
@@ -131,30 +154,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (purchaseItem.isTopUp || purchaseItem.category === "coins") {
       topUpMock(purchaseItem.priceHC + (purchaseItem.bonusHC || 0));
       setPurchaseItem(null);
-      return true;
+      return false;
     }
     if (purchaseItem.priceHC > user.hiveCoins) {
       pushToast(DICTS[locale].store.insufficient, "error");
       return false;
     }
-    const now = new Date().toISOString().slice(0, 10);
-    setUser({
-      ...user,
-      hiveCoins: user.hiveCoins - purchaseItem.priceHC,
-      purchases: [
-        {
-          id: `ORD-${Date.now().toString().slice(-4)}`,
-          item: purchaseItem.name,
-          category: purchaseItem.category,
-          amountHC: purchaseItem.priceHC,
-          date: now,
-          status: "completed",
-        },
-        ...user.purchases,
-      ],
-    });
+    // Live purchases are executed server-side via purchaseProductAction (atomic Postgres RPC)
+    pushToast(DICTS[locale].store.purchaseSuccess, "info");
     setPurchaseItem(null);
-    pushToast(DICTS[locale].store.purchaseSuccess, "success");
     return true;
   }, [user, purchaseItem, locale, pushToast, topUpMock]);
 
@@ -165,7 +173,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setLocale,
         t: DICTS[locale],
         user,
-        loginMock,
+        authLoading,
+        refreshUser,
         logoutMock,
         purchaseItem,
         openPurchaseModal,
