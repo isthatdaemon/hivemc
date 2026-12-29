@@ -133,7 +133,8 @@
     "events": "Events",
     "maintenance": "Maintenance",
     "readMore": "Read More",
-    "searchPlaceholder": "Search articles..."
+    "searchPlaceholder": "Search articles...",
+    "subtitle": "Announcements, modpack updates, seasonal events, and maintenance notes."
   },
   "rules": {
     "eyebrow": "RULES",
