@@ -2,7 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
-import { LogOut, Clock, Calendar, Coins } from "lucide-react";
+import { LogOut, Clock, Calendar, Coins, User } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 
 export default function DashboardPage() {
@@ -14,9 +14,10 @@ export default function DashboardPage() {
         <h1 className="text-2xl font-bold text-white">{t.auth.loginTitle}</h1>
         <button
           onClick={() => setAuthModal("login")}
-          className="rounded-xl bg-[#FFB800] px-6 py-3 text-sm font-bold text-black cursor-pointer"
+          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#FFB800] to-[#FF8A00] px-6 py-3 text-sm font-bold text-black cursor-pointer"
         >
-          {t.nav.login}
+          <User className="h-4 w-4" />
+          {t.nav.account}
         </button>
       </div>
     );
@@ -69,7 +70,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-white/10 bg-[#18181B] p-6 space-y-4">
+      <div id="settings" className="rounded-2xl border border-white/10 bg-[#18181B] p-6 space-y-4">
         <h2 className="text-lg font-bold text-white">{t.dashboard.changePassword}</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <input type="password" placeholder="••••••••" className="rounded-xl border border-white/10 bg-[#0D0D0F] px-3 py-2.5 text-sm text-white" />
