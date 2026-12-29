@@ -59,6 +59,7 @@ const TAB_LABELS = {
     balance: "Hive Coins",
     purchases: "შესყიდვები",
     logout: "გამოსვლა",
+    active: "აქტიური",
   },
   en: {
     overview: "Overview",
@@ -69,6 +70,7 @@ const TAB_LABELS = {
     balance: "Hive Coins",
     purchases: "Purchases",
     logout: "Logout",
+    active: "Active",
   },
   ru: {
     overview: "Обзор",
@@ -79,6 +81,7 @@ const TAB_LABELS = {
     balance: "Hive Coins",
     purchases: "Покупки",
     logout: "Выйти",
+    active: "Active",
   },
 } as const;
 
@@ -361,7 +364,7 @@ export default function DashboardPage() {
                   </div>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#22C55E]/15 px-3 py-1 text-xs font-bold text-[#22C55E]">
-                  <CheckCircle2 className="h-3.5 w-3.5" /> Active
+                  <CheckCircle2 className="h-3.5 w-3.5" /> {labels.active}
                 </span>
               </div>
 
