@@ -259,7 +259,7 @@ export default function AdminDashboardPage() {
     );
   }
 
-  const navItems: Array<{ key: AdminTab; label: string; icon: typeof LayoutDashboard; perm: AdminPermission }> = [
+  const allNavItems: Array<{ key: AdminTab; label: string; icon: typeof LayoutDashboard; perm: AdminPermission }> = [
     { key: "overview", label: t.admin.tabs.overview, icon: LayoutDashboard, perm: "dashboard.access" },
     { key: "players", label: t.admin.tabs.players, icon: Users, perm: "players.view" },
     { key: "roles", label: t.admin.tabs.roles, icon: KeyRound, perm: "dashboard.access" },
@@ -269,7 +269,8 @@ export default function AdminDashboardPage() {
     { key: "store", label: t.admin.tabs.store, icon: ShoppingBag, perm: "store.manage" },
     { key: "news", label: t.admin.tabs.news, icon: Newspaper, perm: "news.manage" },
     { key: "audit", label: t.admin.tabs.audit, icon: ScrollText, perm: "audit.view" },
-  ].filter((item) => can(item.perm));
+  ];
+  const navItems = allNavItems.filter((item) => can(item.perm));
 
   const roleBadge = ROLE_META[role];
 
@@ -922,7 +923,11 @@ export default function AdminDashboardPage() {
                   />
                   <button
                     onClick={async () => {
-                      const res = await createNewsAction(newArticle);
+                      const res = await createNewsAction({
+                        ...newArticle,
+                        titleEn: newArticle.titleKa,
+                        titleRu: newArticle.titleKa,
+                      });
                       if (res.ok) {
                         pushToast("Article published", "success");
                         setNewArticle({ slug: "", category: "announcements", titleKa: "", excerptKa: "", contentKa: "" });
