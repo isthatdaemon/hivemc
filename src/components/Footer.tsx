@@ -19,9 +19,10 @@ export default function Footer() {
               <Image
                 src="/images/logo.png"
                 alt="Hive Modded MC"
-                width={190}
-                height={54}
-                className="h-12 w-auto object-contain"
+                width={280}
+                height={80}
+                className="h-16 md:h-[72px] w-auto object-contain"
+                loading="lazy"
               />
             </Link>
             <p className="text-sm leading-relaxed">{t.footer.desc}</p>

@@ -6,7 +6,9 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import AuthModal from "@/components/AuthModal";
 import PurchaseModal from "@/components/PurchaseModal";
+import { Suspense } from "react";
 import ToastContainer from "@/components/ToastContainer";
+import PageLoader, { BrandLoader } from "@/components/PageLoader";
 
 const notoGeorgian = Noto_Sans_Georgian({
   subsets: ["georgian", "latin"],
@@ -58,7 +60,7 @@ export default function RootLayout({
       <body className="min-h-screen bg-[#0D0D0F] text-white antialiased">
         <AppProvider>
           <Navbar />
-          <main className="min-h-[70vh]">{children}</main>
+          <main className="min-h-[70vh]"><Suspense fallback={<BrandLoader />}><PageLoader>{children}</PageLoader></Suspense></main>
           <Footer />
           <AuthModal />
           <PurchaseModal />

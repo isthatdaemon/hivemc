@@ -82,7 +82,7 @@ export default function Navbar() {
   return (
     <header
       ref={navRef}
-      className="sticky top-0 z-40 h-16 border-b border-white/10 bg-[#0D0D0F]/88 backdrop-blur-md"
+      className="sticky top-0 z-40 h-20 border-b border-white/10 bg-[#0D0D0F]/88 backdrop-blur-md"
     >
       <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         {/* Left: Official Logo & Icon */}
@@ -90,17 +90,17 @@ export default function Navbar() {
           <Image
             src="/images/logo.png"
             alt="Hive Modded MC"
-            width={168}
-            height={48}
-            className="hidden sm:block h-10 w-auto object-contain"
+            width={238}
+            height={68}
+            className="hidden sm:block h-12 md:h-14 w-auto object-contain transition-transform duration-200 hover:scale-[1.02]"
             priority
           />
           <Image
             src="/images/icon.png"
             alt="Hive Modded MC"
-            width={40}
-            height={40}
-            className="sm:hidden h-10 w-10 object-contain"
+            width={48}
+            height={48}
+            className="sm:hidden h-12 w-12 object-contain"
             priority
           />
         </Link>
