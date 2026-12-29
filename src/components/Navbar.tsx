@@ -17,7 +17,13 @@ import {
   Download,
   HelpCircle,
   BookOpen,
+  Home,
+  Server,
+  Newspaper,
+  ScrollText,
+  MoreHorizontal,
 } from "lucide-react";
+import MinecraftAvatar from "@/components/MinecraftAvatar";
 import { motion, AnimatePresence } from "framer-motion";
 import { useApp } from "@/context/AppContext";
 import { SITE_CONFIG } from "@/data/mockData";
@@ -72,11 +78,10 @@ export default function Navbar() {
   }, []);
 
   const primaryLinks = [
-    { href: "/", label: t.nav.home },
-    { href: "/servers", label: t.nav.servers },
-    ...(user ? [{ href: "/store", label: t.nav.store, icon: ShoppingBag }] : []),
-    { href: "/news", label: t.nav.news },
-    { href: "/rules", label: t.nav.rules },
+    { href: "/", label: t.nav.home, icon: Home },
+    { href: "/servers", label: t.nav.servers, icon: Server },
+    { href: "/news", label: t.nav.news, icon: Newspaper },
+    { href: "/rules", label: t.nav.rules, icon: ScrollText },
   ];
 
   return (
@@ -120,7 +125,7 @@ export default function Navbar() {
                     : "text-zinc-300 hover:bg-white/5 hover:text-white"
                 }`}
               >
-                {Icon && <Icon className="h-3.5 w-3.5" />}
+                <Icon className="h-4 w-4 shrink-0" />
                 {item.label}
               </Link>
             );
@@ -136,8 +141,9 @@ export default function Navbar() {
               }}
               className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium text-zinc-300 hover:bg-white/5 hover:text-white cursor-pointer"
             >
+              <MoreHorizontal className="h-4 w-4 shrink-0" />
               {t.nav.more}
-              <ChevronDown className={`h-3.5 w-3.5 transition-transform ${moreOpen ? "rotate-180" : ""}`} />
+              <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${moreOpen ? "rotate-180" : ""}`} />
             </button>
             <AnimatePresence>
               {moreOpen && (
@@ -254,12 +260,11 @@ export default function Navbar() {
                 }}
                 className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#FFB800]/40 bg-[#18181B] pl-1.5 pr-2.5 text-sm font-semibold text-white hover:border-[#FFB800] cursor-pointer whitespace-nowrap"
               >
-                <Image
-                  src="/images/auth-art.jpg"
+                <MinecraftAvatar
+                  skinUrl={activeSkinUrl}
+                  size={26}
                   alt={user.username}
-                  width={26}
-                  height={26}
-                  className="h-6 w-6 rounded-md object-cover"
+                  className="h-6 w-6 rounded-md"
                 />
                 <span className="max-w-[110px] truncate">{user.username}</span>
                 <ChevronDown className={`h-3.5 w-3.5 text-zinc-400 transition-transform ${userOpen ? "rotate-180" : ""}`} />
@@ -349,17 +354,22 @@ export default function Navbar() {
             className="overflow-hidden border-t border-white/10 bg-[#0D0D0F] lg:hidden"
           >
             <div className="space-y-1 px-4 py-4">
-              {primaryLinks.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileOpen(false)}
-                  className="block rounded-lg px-3 py-2.5 text-sm font-medium text-zinc-200 hover:bg-white/5"
-                >
-                  {item.label}
-                </Link>
-              ))}
-              <Link href="/faq" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-2.5 text-sm font-medium text-zinc-200 hover:bg-white/5">
+              {primaryLinks.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileOpen(false)}
+                    className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-zinc-200 hover:bg-white/5"
+                  >
+                    <Icon className="h-4 w-4 shrink-0 text-[#FFB800]" />
+                    {item.label}
+                  </Link>
+                );
+              })}
+              <Link href="/faq" onClick={() => setMobileOpen(false)} className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-zinc-200 hover:bg-white/5">
+                <HelpCircle className="h-4 w-4 shrink-0 text-[#FFB800]" />
                 {t.nav.faq}
               </Link>
               <a

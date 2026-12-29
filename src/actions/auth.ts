@@ -211,28 +211,6 @@ export async function updatePasswordAction(newPassword: string): Promise<ActionR
   return { ok: true };
 }
 
-export async function deleteAccountAction(confirmationText: string): Promise<ActionResult> {
-  if (confirmationText !== "DELETE") {
-    return { ok: false, code: "CONFIRMATION_REQUIRED" };
-  }
-  if (!isSupabaseConfigured()) return { ok: false, code: "BACKEND_NOT_CONFIGURED" };
-
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return { ok: false, code: "BACKEND_NOT_CONFIGURED" };
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false, code: "UNAUTHORIZED" };
-
-  const admin = createSupabaseAdminClient();
-  const { error } = await admin.auth.admin.deleteUser(user.id);
-  if (error) return { ok: false, code: "DELETE_FAILED", message: error.message };
-
-  await supabase.auth.signOut();
-  return { ok: true };
-}
-
 export async function getCurrentSessionUser() {
   if (!isSupabaseConfigured()) return null;
   const supabase = await createSupabaseServerClient();

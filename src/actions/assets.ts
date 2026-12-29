@@ -146,17 +146,7 @@ export async function uploadCustomCapeAction(
   if (!user) return { ok: false, code: "UNAUTHORIZED" };
 
   const admin = createSupabaseAdminClient();
-  const { data: ranks } = await admin
-    .from("player_ranks")
-    .select("ranks(can_upload_custom_cape)")
-    .eq("user_id", user.id)
-    .eq("is_active", true);
-
-  const allowed = (ranks || []).some((r) => {
-    const row = Array.isArray(r.ranks) ? r.ranks[0] : r.ranks;
-    return Boolean(row?.can_upload_custom_cape);
-  });
-  if (!allowed) return { ok: false, code: "RANK_REQUIRED_FOR_CUSTOM_CAPE" };
+  // All authenticated players can upload custom capes
 
   const { data: profile } = await admin
     .from("profiles")

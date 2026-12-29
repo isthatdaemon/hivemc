@@ -19,7 +19,7 @@ export async function GET(request: Request) {
       playerUuid: auth.claims.player_uuid,
       hasCustomSkin: false,
       model: "classic",
-      url: null,
+      url: `${process.env.NEXT_PUBLIC_SITE_URL || ""}/images/default-skin.png`,
     });
   }
 

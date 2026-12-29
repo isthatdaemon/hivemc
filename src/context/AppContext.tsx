@@ -22,6 +22,10 @@ interface AppContextValue {
   openPurchaseModal: (item: PurchaseItemPreview | null) => void;
   confirmPurchaseMock: () => boolean;
   topUpMock: (amountHC: number) => void;
+  activeSkinUrl: string;
+  setActiveSkinUrl: (url: string) => void;
+  activeCapeUrl: string | null;
+  setActiveCapeUrl: (url: string | null) => void;
   authModal: "login" | "register" | null;
   setAuthModal: (mode: "login" | "register" | null) => void;
   toasts: ToastMessage[];
@@ -35,7 +39,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [authLoading, setAuthLoading] = useState<boolean>(true);
   const [purchaseItem, setPurchaseItem] = useState<PurchaseItemPreview | null>(null);
+  const [activeSkinUrl, setActiveSkinUrlState] = useState<string>("/images/default-skin.png");
+  const [activeCapeUrl, setActiveCapeUrlState] = useState<string | null>(null);
   const [authModal, setAuthModal] = useState<"login" | "register" | null>(null);
+
+  const setActiveSkinUrl = useCallback((url: string) => {
+    setActiveSkinUrlState(url || "/images/default-skin.png");
+  }, []);
+  const setActiveCapeUrl = useCallback((url: string | null) => {
+    setActiveCapeUrlState(url);
+  }, []);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const pushToast = useCallback((text: string, type: ToastMessage["type"] = "success") => {
@@ -180,6 +193,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         openPurchaseModal,
         confirmPurchaseMock,
         topUpMock,
+        activeSkinUrl,
+        setActiveSkinUrl,
+        activeCapeUrl,
+        setActiveCapeUrl,
         authModal,
         setAuthModal,
         toasts,

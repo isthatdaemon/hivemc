@@ -53,8 +53,8 @@ create policy "avatars_owner_upload"
     )
   );
 
--- Custom capes require a rank with can_upload_custom_cape = true
-create policy "custom_capes_rank_upload"
+-- All authenticated players can upload and delete their own custom capes
+create policy "custom_capes_owner_upload"
   on storage.objects for insert
   with check (
     bucket_id = 'custom-capes'
@@ -62,13 +62,14 @@ create policy "custom_capes_rank_upload"
     and (storage.foldername(name))[1] = (
       select player_uuid::text from public.profiles where id = auth.uid()
     )
-    and exists (
-      select 1
-      from public.player_ranks pr
-      join public.ranks r on r.id = pr.rank_id
-      where pr.user_id = auth.uid()
-        and pr.is_active = true
-        and r.can_upload_custom_cape = true
-        and (pr.expires_at is null or pr.expires_at > now())
+  );
+
+create policy "custom_capes_owner_delete"
+  on storage.objects for delete
+  using (
+    bucket_id = 'custom-capes'
+    and auth.uid() is not null
+    and (storage.foldername(name))[1] = (
+      select player_uuid::text from public.profiles where id = auth.uid()
     )
   );

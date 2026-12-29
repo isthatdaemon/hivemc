@@ -109,7 +109,7 @@ export default function SkinViewer3D({
           canvas: canvasRef.current,
           width,
           height,
-          skin: skinUrl || createDefaultHiveSkinDataUrl(),
+          skin: skinUrl || "/images/default-skin.png",
         });
 
         viewer.autoRotate = false;
@@ -144,7 +144,7 @@ export default function SkinViewer3D({
   useEffect(() => {
     const viewer = viewerRef.current;
     if (!viewer) return;
-    viewer.loadSkin(skinUrl || createDefaultHiveSkinDataUrl(), {
+    viewer.loadSkin(skinUrl || "/images/default-skin.png", {
       model: model === "slim" ? "slim" : "default",
     }).catch(() => {});
   }, [skinUrl, model]);
