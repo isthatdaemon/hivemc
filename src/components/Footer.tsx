@@ -15,17 +15,14 @@ export default function Footer() {
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <div className="grid gap-10 md:grid-cols-4">
           <div className="space-y-4">
-            <Link href="/" className="flex items-center gap-3">
+            <Link href="/" className="inline-block">
               <Image
                 src="/images/logo.png"
                 alt="Hive Modded MC"
-                width={40}
-                height={40}
-                className="h-10 w-10 rounded-lg"
+                width={190}
+                height={54}
+                className="h-12 w-auto object-contain"
               />
-              <span className="text-lg font-bold text-white">
-                Hive <span className="text-[#FFB800]">Modded MC</span>
-              </span>
             </Link>
             <p className="text-sm leading-relaxed">{t.footer.desc}</p>
             <div className="flex gap-1.5">

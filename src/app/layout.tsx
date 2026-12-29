@@ -39,6 +39,10 @@ export const metadata: Metadata = {
     images: ["/images/hero-bg.jpg"],
     type: "website",
   },
+  icons: {
+    icon: "/images/icon.png",
+    apple: "/images/icon.png",
+  },
 };
 
 export default function RootLayout({

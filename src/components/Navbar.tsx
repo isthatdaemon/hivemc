@@ -85,19 +85,24 @@ export default function Navbar() {
       className="sticky top-0 z-40 h-16 border-b border-white/10 bg-[#0D0D0F]/88 backdrop-blur-md"
     >
       <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        {/* Left: Logo */}
-        <Link href="/" className="flex items-center gap-2.5 shrink-0 whitespace-nowrap">
+        {/* Left: Official Logo & Icon */}
+        <Link href="/" className="flex items-center shrink-0 whitespace-nowrap">
           <Image
             src="/images/logo.png"
             alt="Hive Modded MC"
-            width={36}
-            height={36}
-            className="h-9 w-9 rounded-lg object-contain"
+            width={168}
+            height={48}
+            className="hidden sm:block h-10 w-auto object-contain"
             priority
           />
-          <span className="font-extrabold tracking-tight text-white text-base sm:text-[17px] whitespace-nowrap">
-            Hive <span className="text-[#FFB800]">Modded MC</span>
-          </span>
+          <Image
+            src="/images/icon.png"
+            alt="Hive Modded MC"
+            width={40}
+            height={40}
+            className="sm:hidden h-10 w-10 object-contain"
+            priority
+          />
         </Link>
 
         {/* Center: Compact single-line navigation */}
