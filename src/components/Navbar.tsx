@@ -89,23 +89,21 @@ export default function Navbar() {
       ref={navRef}
       className="sticky top-0 z-40 h-20 border-b border-white/10 bg-[#0D0D0F]/88 backdrop-blur-md"
     >
-      <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        {/* Left: Official Logo & Icon */}
-        <Link href="/" className="flex items-center shrink-0 whitespace-nowrap">
+      <div className="relative mx-auto flex h-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        {/* Mobile/Tablet spacer to keep hamburger aligned right when logo is centered */}
+        <div className="h-9 w-9 shrink-0 lg:hidden" aria-hidden="true" />
+
+        {/* Logo: centered full logo when navbar hides into hamburger (< lg), left-aligned on desktop */}
+        <Link
+          href="/"
+          className="absolute left-1/2 -translate-x-1/2 flex items-center shrink-0 whitespace-nowrap lg:static lg:translate-x-0"
+        >
           <Image
             src="/images/logo.png"
             alt="Hive Modded MC"
             width={238}
             height={68}
-            className="hidden sm:block h-12 md:h-14 w-auto object-contain transition-transform duration-200 hover:scale-[1.02]"
-            priority
-          />
-          <Image
-            src="/images/icon.png"
-            alt="Hive Modded MC"
-            width={48}
-            height={48}
-            className="sm:hidden h-12 w-12 object-contain"
+            className="h-10 sm:h-12 md:h-14 w-auto object-contain transition-transform duration-200 hover:scale-[1.02]"
             priority
           />
         </Link>
@@ -194,13 +192,13 @@ export default function Navbar() {
             rel="noopener noreferrer"
             title={t.nav.discord}
             aria-label={t.nav.discord}
-            className="hidden sm:flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-[#18181B] text-[#8B9DFF] hover:border-[#5865F2]/60 hover:bg-[#5865F2]/15 transition-colors"
+            className="hidden lg:flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-[#18181B] text-[#8B9DFF] hover:border-[#5865F2]/60 hover:bg-[#5865F2]/15 transition-colors"
           >
             <DiscordIcon className="h-4 w-4" />
           </a>
 
           {/* Language Dropdown */}
-          <div className="relative hidden sm:block">
+          <div className="relative hidden lg:block">
             <button
               onClick={() => {
                 setLangOpen(!langOpen);
@@ -251,9 +249,9 @@ export default function Navbar() {
 
           {/* Unified Account Button / User Dropdown */}
           {authLoading && !user ? (
-            <div className="hidden sm:block h-9 w-28 animate-pulse rounded-lg bg-white/10" />
+            <div className="hidden lg:block h-9 w-28 animate-pulse rounded-lg bg-white/10" />
           ) : user ? (
-            <div className="relative hidden sm:block">
+            <div className="relative hidden lg:block">
               <button
                 onClick={() => {
                   setUserOpen(!userOpen);
@@ -328,7 +326,7 @@ export default function Navbar() {
           ) : (
             <button
               onClick={() => setAuthModal("login")}
-              className="hidden sm:inline-flex h-9 items-center gap-2 rounded-lg bg-gradient-to-r from-[#FFB800] to-[#FF8A00] px-4 text-sm font-bold text-black shadow-lg shadow-[#FFB800]/20 hover:brightness-110 cursor-pointer whitespace-nowrap"
+              className="hidden lg:inline-flex h-9 items-center gap-2 rounded-lg bg-gradient-to-r from-[#FFB800] to-[#FF8A00] px-4 text-sm font-bold text-black shadow-lg shadow-[#FFB800]/20 hover:brightness-110 cursor-pointer whitespace-nowrap"
             >
               <User className="h-4 w-4" />
               {t.nav.account}
