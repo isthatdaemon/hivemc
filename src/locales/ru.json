@@ -1,0 +1,177 @@
+{
+  "nav": {
+    "home": "Главная",
+    "servers": "Серверы",
+    "store": "Магазин",
+    "news": "Новости",
+    "rules": "Правила",
+    "faq": "FAQ",
+    "discord": "Discord",
+    "login": "Вход",
+    "register": "Регистрация",
+    "dashboard": "Кабинет",
+    "cart": "Корзина"
+  },
+  "hero": {
+    "badge": "Сервер онлайн",
+    "version": "MC 1.21.1 · NeoForge · 180+ модов",
+    "title": "Открой новый мир Minecraft",
+    "subtitle": "Присоединяйся к грузинскому модовому серверу Minecraft. Исследуй новые измерения, создавай механизмы и играй с друзьями.",
+    "startPlaying": "Начать игру",
+    "joinDiscord": "Войти в Discord",
+    "copyIp": "Копировать IP",
+    "ipCopied": "IP сервера скопирован!",
+    "playersOnline": "игроков онлайн"
+  },
+  "stats": {
+    "online": "Игроков онлайн",
+    "registered": "Зарегистрировано",
+    "discord": "Участников Discord",
+    "uptime": "Аптайм сервера",
+    "modpacks": "Модпаков"
+  },
+  "features": {
+    "eyebrow": "ПОЧЕМУ HIVE MODDED MC",
+    "title": "Создано для настоящих игроков",
+    "subtitle": "Мощное оборудование, стабильные 20 TPS и дружное сообщество.",
+    "items": {
+      "mods": { "title": "Уникальные моды", "desc": "180+ подобранных модов Create, Магия и RPG." },
+      "performance": { "title": "Стабильность", "desc": "20.0 TPS на серверах Ryzen 9 и аптайм 99.9%." },
+      "community": { "title": "Дружное комьюнити", "desc": "Сотни игроков, кланы, экономика и ивенты." },
+      "updates": { "title": "Обновления", "desc": "Еженедельные патчи, боссы и сезонный контент." },
+      "protection": { "title": "Защита территории", "desc": "Приват FTB Chunks и защита базы 24/7." },
+      "admin": { "title": "Администрация", "desc": "Быстрая поддержка в Discord и честная модерация." }
+    }
+  },
+  "servers": {
+    "eyebrow": "НАШИ СЕРВЕРЫ",
+    "title": "Выбери свой мир",
+    "subtitle": "Три уникальных модпака для разных стилей игры.",
+    "online": "Онлайн",
+    "offline": "Офлайн",
+    "maintenance": "Тех. работы",
+    "players": "игроков",
+    "play": "Играть",
+    "details": "Подробнее",
+    "requirements": "Системные требования",
+    "modList": "Основные моды",
+    "installGuide": "Инструкция по установке",
+    "backToServers": "Ко всем серверам"
+  },
+  "howToPlay": {
+    "eyebrow": "КАК ИГРАТЬ",
+    "title": "Начни играть за 4 шага",
+    "step1": { "title": "Создай аккаунт", "desc": "Зарегистрируйся с ником Minecraft и email." },
+    "step2": { "title": "Скачай лаунчер", "desc": "Загрузи официальный лаунчер Hive Modded MC." },
+    "step3": { "title": "Установи модпак", "desc": "Выбери сервер — моды загрузятся автоматически." },
+    "step4": { "title": "Зайди на сервер", "desc": "Нажми Играть и начни приключение!" },
+    "downloadBtn": "Скачать лаунчер",
+    "guideBtn": "Подробный гайд"
+  },
+  "store": {
+    "eyebrow": "МАГАЗИН",
+    "title": "Магазин Hive Modded MC",
+    "subtitle": "Поддержи сервер и получи уникальные ранги, ключи и косметику.",
+    "rateNote": "1 ₾ = 100 Hive Coins (HC)",
+    "balance": "Баланс",
+    "categories": {
+      "ranks": "Ранги",
+      "coins": "Hive Coins",
+      "keys": "Ключи",
+      "cosmetics": "Косметика",
+      "services": "Доп. услуги"
+    },
+    "popular": "Популярный",
+    "topTier": "Топ ранг",
+    "buy": "Купить",
+    "viewPerks": "Привилегии",
+    "addToCart": "В корзину",
+    "addedToCart": "Добавлено в корзину!",
+    "cartTitle": "Корзина",
+    "cartEmpty": "Корзина пуста",
+    "total": "Итого",
+    "checkout": "Оформить заказ",
+    "insufficient": "Недостаточно Hive Coins",
+    "purchaseSuccess": "Покупка завершена!",
+    "purchaseDesc": "Демо-режим: товары добавлены в историю."
+  },
+  "news": {
+    "eyebrow": "НОВОСТИ",
+    "title": "Последние обновления",
+    "all": "Все",
+    "updates": "Обновления",
+    "announcements": "Объявления",
+    "events": "Ивенты",
+    "maintenance": "Тех. работы",
+    "readMore": "Читать далее",
+    "searchPlaceholder": "Поиск новостей..."
+  },
+  "rules": {
+    "eyebrow": "ПРАВИЛА",
+    "title": "Правила сервера",
+    "subtitle": "Соблюдение правил делает игру комфортной для всех."
+  },
+  "faq": {
+    "eyebrow": "FAQ",
+    "title": "Частые вопросы",
+    "searchPlaceholder": "Поиск вопроса..."
+  },
+  "discord": {
+    "title": "Присоединяйся к Discord",
+    "subtitle": "2,400+ игроков, розыгрыши, голосовые каналы и быстрая поддержка.",
+    "btn": "Войти в Discord"
+  },
+  "auth": {
+    "loginTitle": "Вход в аккаунт",
+    "registerTitle": "Регистрация",
+    "username": "Имя пользователя",
+    "email": "Email",
+    "usernameOrEmail": "Ник или Email",
+    "password": "Пароль",
+    "confirmPassword": "Подтвердите пароль",
+    "rememberMe": "Запомнить меня",
+    "forgotPassword": "Забыли пароль?",
+    "terms": "Я принимаю правила и условия сервера",
+    "submitLogin": "Войти",
+    "submitRegister": "Создать аккаунт",
+    "noAccount": "Нет аккаунта?",
+    "hasAccount": "Уже есть аккаунт?",
+    "strengthWeak": "Слабый",
+    "strengthMedium": "Средний",
+    "strengthStrong": "Сильный",
+    "errors": {
+      "required": "Заполните все обязательные поля",
+      "email": "Введите корректный email",
+      "passwordShort": "Минимум 6 символов",
+      "mismatch": "Пароли не совпадают",
+      "terms": "Примите правила"
+    },
+    "successLogin": "Вы успешно вошли!",
+    "successRegister": "Аккаунт создан!"
+  },
+  "dashboard": {
+    "title": "Личный кабинет",
+    "rank": "Текущий ранг",
+    "balance": "Баланс Hive Coins",
+    "playtime": "Время в игре",
+    "registered": "Дата регистрации",
+    "purchases": "История покупок",
+    "settings": "Настройки аккаунта",
+    "changePassword": "Сменить пароль",
+    "logout": "Выйти",
+    "hours": "ч",
+    "save": "Сохранить",
+    "saved": "Настройки сохранены!"
+  },
+  "footer": {
+    "desc": "Премиальная сеть модовых серверов Minecraft в Грузии.",
+    "quickLinks": "Навигация",
+    "legal": "Документы",
+    "contact": "Контакты",
+    "tos": "Условия использования",
+    "privacy": "Конфиденциальность",
+    "refund": "Политика возврата",
+    "disclaimer": "Hive Modded MC не связан с Mojang AB или Microsoft.",
+    "copyright": "© 2026 Hive Modded MC. Все права защищены."
+  }
+}

@@ -1,0 +1,66 @@
+import type { Metadata } from "next";
+import { Noto_Sans_Georgian, Inter, Press_Start_2P } from "next/font/google";
+import "./globals.css";
+import { AppProvider } from "@/context/AppContext";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
+import AuthModal from "@/components/AuthModal";
+import CartDrawer from "@/components/CartDrawer";
+import ToastContainer from "@/components/ToastContainer";
+
+const notoGeorgian = Noto_Sans_Georgian({
+  subsets: ["georgian", "latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-noto-georgian",
+  display: "swap",
+});
+
+const inter = Inter({
+  subsets: ["latin", "cyrillic"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const pressStart = Press_Start_2P({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-press-start",
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: "Hive Modded MC — ქართული მოდირებული Minecraft სერვერი",
+  description:
+    "შემოუერთდი Hive Modded MC-ს — აღმოაჩინე უნიკალური მოდპაკები, Create, მაგია, RPG და მეგობრული ქართული საზოგადოება.",
+  openGraph: {
+    title: "Hive Modded MC",
+    description: "Official Georgian Modded Minecraft Server Network",
+    images: ["/images/hero-bg.jpg"],
+    type: "website",
+  },
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html
+      lang="ka"
+      className={`${notoGeorgian.variable} ${inter.variable} ${pressStart.variable}`}
+    >
+      <body className="min-h-screen bg-[#0D0D0F] text-white antialiased">
+        <AppProvider>
+          <Navbar />
+          <main className="min-h-[70vh]">{children}</main>
+          <Footer />
+          <AuthModal />
+          <CartDrawer />
+          <ToastContainer />
+        </AppProvider>
+      </body>
+    </html>
+  );
+}

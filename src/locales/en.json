@@ -1,0 +1,177 @@
+{
+  "nav": {
+    "home": "Home",
+    "servers": "Servers",
+    "store": "Store",
+    "news": "News",
+    "rules": "Rules",
+    "faq": "FAQ",
+    "discord": "Discord",
+    "login": "Login",
+    "register": "Register",
+    "dashboard": "Dashboard",
+    "cart": "Cart"
+  },
+  "hero": {
+    "badge": "Server Online",
+    "version": "MC 1.21.1 · NeoForge · 180+ Mods",
+    "title": "Discover a New World of Minecraft",
+    "subtitle": "Join Georgia's premier modded Minecraft server. Explore new dimensions, engineer incredible machines, and embark on adventures with friends.",
+    "startPlaying": "Start Playing",
+    "joinDiscord": "Join Discord",
+    "copyIp": "Copy IP",
+    "ipCopied": "Server IP copied!",
+    "playersOnline": "players online"
+  },
+  "stats": {
+    "online": "Online Players",
+    "registered": "Registered Players",
+    "discord": "Discord Members",
+    "uptime": "Server Uptime",
+    "modpacks": "Modpacks"
+  },
+  "features": {
+    "eyebrow": "WHY HIVE MODDED MC",
+    "title": "Built for True Players",
+    "subtitle": "Next-gen hardware, locked 20 TPS performance, and a thriving Georgian community.",
+    "items": {
+      "mods": { "title": "Unique Mods", "desc": "180+ hand-picked and balanced Create, Magic, and RPG mods." },
+      "performance": { "title": "Stable Performance", "desc": "Locked 20.0 TPS on Ryzen 9 hardware with 99.9% uptime." },
+      "community": { "title": "Friendly Community", "desc": "Hundreds of active players, clans, economy, and weekly events." },
+      "updates": { "title": "Regular Updates", "desc": "Weekly balance patches, new bosses, and seasonal content." },
+      "protection": { "title": "Land Protection", "desc": "FTB Chunks claiming and 24/7 anti-grief protection for your base." },
+      "admin": { "title": "Active Administration", "desc": "Fast Discord support and fair moderation for every player." }
+    }
+  },
+  "servers": {
+    "eyebrow": "OUR SERVERS",
+    "title": "Choose Your Realm",
+    "subtitle": "Three distinct modpacks crafted for different playstyles.",
+    "online": "Online",
+    "offline": "Offline",
+    "maintenance": "Maintenance",
+    "players": "players",
+    "play": "Play",
+    "details": "View Details",
+    "requirements": "System Requirements",
+    "modList": "Featured Mods",
+    "installGuide": "Installation Guide",
+    "backToServers": "Back to Servers"
+  },
+  "howToPlay": {
+    "eyebrow": "HOW TO PLAY",
+    "title": "Join in 4 Simple Steps",
+    "step1": { "title": "Create an Account", "desc": "Register with your Minecraft username and email." },
+    "step2": { "title": "Download the Launcher", "desc": "Get the official Hive Modded MC launcher for Windows." },
+    "step3": { "title": "Install the Modpack", "desc": "Select your server and mods download automatically." },
+    "step4": { "title": "Join the Server", "desc": "Click play and begin your modded adventure!" },
+    "downloadBtn": "Download Launcher",
+    "guideBtn": "Detailed Guide"
+  },
+  "store": {
+    "eyebrow": "STORE",
+    "title": "Hive Modded MC Store",
+    "subtitle": "Support the server and unlock exclusive ranks, crate keys, and cosmetics.",
+    "rateNote": "1 ₾ = 100 Hive Coins (HC)",
+    "balance": "Balance",
+    "categories": {
+      "ranks": "Ranks",
+      "coins": "Hive Coins",
+      "keys": "Crate Keys",
+      "cosmetics": "Cosmetics",
+      "services": "Additional Services"
+    },
+    "popular": "Most Popular",
+    "topTier": "Top Tier",
+    "buy": "Purchase",
+    "viewPerks": "Perks",
+    "addToCart": "Add to Cart",
+    "addedToCart": "Added to cart!",
+    "cartTitle": "Shopping Cart",
+    "cartEmpty": "Your cart is empty",
+    "total": "Total",
+    "checkout": "Checkout",
+    "insufficient": "Insufficient Hive Coins",
+    "purchaseSuccess": "Purchase completed!",
+    "purchaseDesc": "Demo mode: items added to your history."
+  },
+  "news": {
+    "eyebrow": "NEWS",
+    "title": "Latest Updates & Events",
+    "all": "All",
+    "updates": "Updates",
+    "announcements": "Announcements",
+    "events": "Events",
+    "maintenance": "Maintenance",
+    "readMore": "Read More",
+    "searchPlaceholder": "Search articles..."
+  },
+  "rules": {
+    "eyebrow": "RULES",
+    "title": "Server Rules",
+    "subtitle": "Following these rules keeps Hive Modded MC fair and enjoyable for everyone."
+  },
+  "faq": {
+    "eyebrow": "FAQ",
+    "title": "Frequently Asked Questions",
+    "searchPlaceholder": "Search questions..."
+  },
+  "discord": {
+    "title": "Join Our Discord Community",
+    "subtitle": "2,400+ Georgian players, weekly giveaways, voice channels, and instant support.",
+    "btn": "Join Discord"
+  },
+  "auth": {
+    "loginTitle": "Welcome Back",
+    "registerTitle": "Create Account",
+    "username": "Username",
+    "email": "Email Address",
+    "usernameOrEmail": "Username or Email",
+    "password": "Password",
+    "confirmPassword": "Confirm Password",
+    "rememberMe": "Remember me",
+    "forgotPassword": "Forgot password?",
+    "terms": "I accept the server Terms & Rules",
+    "submitLogin": "Login",
+    "submitRegister": "Register",
+    "noAccount": "Don't have an account?",
+    "hasAccount": "Already have an account?",
+    "strengthWeak": "Weak",
+    "strengthMedium": "Medium",
+    "strengthStrong": "Strong",
+    "errors": {
+      "required": "Please fill in all required fields",
+      "email": "Please enter a valid email address",
+      "passwordShort": "Password must be at least 6 characters",
+      "mismatch": "Passwords do not match",
+      "terms": "You must accept the terms"
+    },
+    "successLogin": "Logged in successfully!",
+    "successRegister": "Account created successfully!"
+  },
+  "dashboard": {
+    "title": "Player Dashboard",
+    "rank": "Current Rank",
+    "balance": "Hive Coins Balance",
+    "playtime": "Total Playtime",
+    "registered": "Member Since",
+    "purchases": "Purchase History",
+    "settings": "Account Settings",
+    "changePassword": "Change Password",
+    "logout": "Logout",
+    "hours": "hrs",
+    "save": "Save Changes",
+    "saved": "Settings saved!"
+  },
+  "footer": {
+    "desc": "Georgia's premium modded Minecraft network. Join thousands of players today.",
+    "quickLinks": "Quick Links",
+    "legal": "Legal",
+    "contact": "Contact",
+    "tos": "Terms of Service",
+    "privacy": "Privacy Policy",
+    "refund": "Refund Policy",
+    "disclaimer": "Hive Modded MC is not affiliated with Mojang AB or Microsoft.",
+    "copyright": "© 2026 Hive Modded MC. All rights reserved."
+  }
+}

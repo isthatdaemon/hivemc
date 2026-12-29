@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-honey: #FFB800;
+  --color-amber-orange: #FF8A00;
+  --color-bg-dark: #0D0D0F;
+  --color-card-dark: #18181B;
+  --color-text-primary: #FFFFFF;
+  --color-text-muted: #A1A1AA;
+  --color-online: #22C55E;
+  --font-sans: var(--font-noto-georgian), var(--font-inter), sans-serif;
+  --font-pixel: var(--font-press-start), monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: #0D0D0F;
+  color: #FFFFFF;
+}
+
+body {
+  background-color: #0D0D0F;
+  color: #FFFFFF;
+  overflow-x: hidden;
+  font-family: var(--font-noto-georgian), var(--font-inter), sans-serif;
+}
+
+.honeycomb-bg {
+  background-image: radial-gradient(rgba(255, 184, 0, 0.08) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.gold-glow {
+  box-shadow: 0 0 36px -8px rgba(255, 184, 0, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
