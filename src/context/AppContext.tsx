@@ -34,13 +34,13 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
-export function AppProvider({ children }: { children: React.ReactNode }) {
+export function AppProvider({ children, initialUser }: { children: React.ReactNode; initialUser?: UserProfile | null }) {
   const [locale, setLocaleState] = useState<Locale>("ka");
-  const [user, setUser] = useState<UserProfile | null>(null);
-  const [authLoading, setAuthLoading] = useState<boolean>(true);
+  const [user, setUser] = useState<UserProfile | null>(initialUser ?? null);
+  const [authLoading, setAuthLoading] = useState<boolean>(initialUser === undefined);
   const [purchaseItem, setPurchaseItem] = useState<PurchaseItemPreview | null>(null);
-  const [activeSkinUrl, setActiveSkinUrlState] = useState<string>("/images/default-skin.png");
-  const [activeCapeUrl, setActiveCapeUrlState] = useState<string | null>(null);
+  const [activeSkinUrl, setActiveSkinUrlState] = useState<string>(initialUser?.activeSkinUrl || "/images/default-skin.png");
+  const [activeCapeUrl, setActiveCapeUrlState] = useState<string | null>(initialUser?.activeCapeUrl || null);
   const [authModal, setAuthModal] = useState<"login" | "register" | null>(null);
 
   const setActiveSkinUrl = useCallback((url: string) => {
@@ -91,7 +91,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // Hydrate REAL Supabase Auth session on page load & keep in sync on auth state changes
   useEffect(() => {
-    refreshUser();
+    if (initialUser === undefined) {
+      refreshUser();
+    }
 
     const supabase = getSupabaseBrowserClient();
     if (!supabase) return;
@@ -108,7 +110,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => {
       listener?.subscription?.unsubscribe();
     };
-  }, [refreshUser]);
+  }, [refreshUser, initialUser]);
 
   const setLocale = useCallback((loc: Locale) => {
     setLocaleState(loc);

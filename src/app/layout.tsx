@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Noto_Sans_Georgian, Inter, Press_Start_2P } from "next/font/google";
 import "./globals.css";
 import { AppProvider } from "@/context/AppContext";
+import { getCurrentSessionUser } from "@/actions/auth";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import AuthModal from "@/components/AuthModal";
@@ -47,18 +48,25 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  let initialUser = null;
+  try {
+    initialUser = await getCurrentSessionUser();
+  } catch {
+    initialUser = null;
+  }
+
   return (
     <html
       lang="ka"
       className={`${notoGeorgian.variable} ${inter.variable} ${pressStart.variable}`}
     >
       <body className="min-h-screen bg-[#0D0D0F] text-white antialiased">
-        <AppProvider>
+        <AppProvider initialUser={initialUser}>
           <Navbar />
           <main className="min-h-[70vh]"><Suspense fallback={<BrandLoader />}><PageLoader>{children}</PageLoader></Suspense></main>
           <Footer />

@@ -30,6 +30,7 @@ import { useApp } from "@/context/AppContext";
 import { SITE_CONFIG } from "@/data/mockData";
 import SkinViewer3D, { type SkinModel } from "@/components/SkinViewer3D";
 import MinecraftAvatar from "@/components/MinecraftAvatar";
+import { BrandLoader } from "@/components/PageLoader";
 import { evaluatePasswordStrength, validateMinecraftNickname } from "@/lib/minecraft/validation";
 import {
   uploadSkinAction,
@@ -62,6 +63,7 @@ export default function DashboardPage() {
     locale,
     setLocale,
     user,
+    authLoading,
     activeSkinUrl,
     setActiveSkinUrl,
     activeCapeUrl,
@@ -116,6 +118,10 @@ export default function DashboardPage() {
 
   const playerUuid = user?.playerUuid || d.overview.uuidUnassigned;
   const nextNickDate = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+
+  if (authLoading) {
+    return <BrandLoader />;
+  }
 
   if (!user) {
     return (

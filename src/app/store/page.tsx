@@ -6,17 +6,22 @@ import { Check, Coins, Crown, Key, Lock, Shield, Sparkles, User, Wand2 } from "l
 import { RANKS, STORE_PRODUCTS } from "@/data/mockData";
 import { useApp } from "@/context/AppContext";
 import RankBadge from "@/components/RankBadge";
+import { BrandLoader } from "@/components/PageLoader";
 import type { StoreCategory } from "@/types";
 
 export default function StorePage() {
-  const { t, locale, user, setAuthModal, openPurchaseModal } = useApp();
+  const { t, locale, user, authLoading, setAuthModal, openPurchaseModal } = useApp();
   const [cat, setCat] = useState<StoreCategory>("ranks");
 
   useEffect(() => {
-    if (!user) {
+    if (!authLoading && !user) {
       setAuthModal("login");
     }
-  }, [user, setAuthModal]);
+  }, [authLoading, user, setAuthModal]);
+
+  if (authLoading) {
+    return <BrandLoader />;
+  }
 
   if (!user) {
     return (

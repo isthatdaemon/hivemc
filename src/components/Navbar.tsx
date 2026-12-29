@@ -44,7 +44,7 @@ function DiscordIcon({ className }: { className?: string }) {
 }
 
 export default function Navbar() {
-  const {t, locale, setLocale, user, logoutMock, setAuthModal, pushToast, activeSkinUrl } = useApp();
+  const {t, locale, setLocale, user, logoutMock, setAuthModal, pushToast, activeSkinUrl, authLoading } = useApp();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
@@ -250,7 +250,9 @@ export default function Navbar() {
           </div>
 
           {/* Unified Account Button / User Dropdown */}
-          {user ? (
+          {authLoading && !user ? (
+            <div className="hidden sm:block h-9 w-28 animate-pulse rounded-lg bg-white/10" />
+          ) : user ? (
             <div className="relative hidden sm:block">
               <button
                 onClick={() => {
