@@ -188,21 +188,6 @@ export default function Navbar() {
 
         {/* Right: Discord icon + Language dropdown + Unified Account button */}
         <div className="flex items-center gap-2 shrink-0">
-          <a
-            href={SITE_CONFIG.discordUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            title={t.nav.discord}
-            aria-label={t.nav.discord}
-            className="hidden lg:flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-[#18181B] text-[#8B9DFF] hover:border-[#5865F2]/60 hover:bg-[#5865F2]/15 transition-colors"
-          >
-            <DiscordIcon className="h-4 w-4" />
-          </a>
-
-          {/* Realtime Notifications Bell (desktop, authenticated) */}
-          <div className="hidden lg:block">
-            <NotificationBell />
-          </div>
 
           {/* Language Dropdown */}
           <div className="relative hidden lg:block">
@@ -252,6 +237,11 @@ export default function Navbar() {
                 </motion.div>
               )}
             </AnimatePresence>
+          </div>
+
+          {/* Realtime Notifications Bell (immediately left of profile dropdown) */}
+          <div className="hidden lg:block">
+            <NotificationBell />
           </div>
 
           {/* Unified Account Button / User Dropdown */}

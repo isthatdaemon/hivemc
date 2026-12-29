@@ -9,6 +9,7 @@ import {
   adminListDeliveriesAction,
   adminProcessExpiringRanksAction,
   adminRetryDeliveryAction,
+  founderSetDeliveryStatusAction,
   type AdminDeliveryRow,
   type DeliveryLogRow,
 } from "@/actions/deliveries";
@@ -18,11 +19,13 @@ const STATUS_BADGE: Record<string, string> = {
   processing: "bg-sky-500/15 text-sky-400",
   delivered: "bg-emerald-500/15 text-emerald-400",
   failed: "bg-rose-500/15 text-rose-400",
-  refunded: "bg-zinc-500/15 text-zinc-400",
+  cancelled: "bg-zinc-500/15 text-zinc-400",
+  refunded: "bg-purple-500/15 text-purple-300",
 };
 
 export default function DeliveriesPanel() {
-  const { pushToast } = useApp();
+  const { user, locale, pushToast } = useApp();
+  const isFounder = (user?.role || '').toLowerCase() === 'founder';
   const [rows, setRows] = useState<AdminDeliveryRow[]>([]);
   const [status, setStatus] = useState("all");
   const [search, setSearch] = useState("");
@@ -57,6 +60,24 @@ export default function DeliveriesPanel() {
     setSelectedId(id);
     const res = await adminGetDeliveryLogsAction(id);
     if (res.ok && res.data) setLogs(res.data);
+  };
+
+  const handleOverrideStatus = async (id: string, newStatus: AdminDeliveryRow["status"]) => {
+    const promptMsg =
+      locale === "ka"
+        ? `სტატუსის შეცვლა -> ${newStatus}. შეიყვანეთ მიზეზი (სავალდებულოა):`
+        : locale === "ru"
+        ? `Смена статуса -> ${newStatus}. Укажите причину (обязательно):`
+        : `Change status to ${newStatus}. Enter reason (required):`;
+    const reason = prompt(promptMsg);
+    if (!reason || reason.trim().length < 2) return;
+    const res = await founderSetDeliveryStatusAction({ deliveryId: id, newStatus, reason: reason.trim() });
+    if (!res.ok) {
+      pushToast(res.message || "Override failed", "error");
+      return;
+    }
+    pushToast(`Status updated to ${newStatus}.`, "success");
+    void load();
   };
 
   const handleRetry = async (id: string) => {
@@ -236,6 +257,7 @@ export default function DeliveriesPanel() {
           <option value="processing">Processing</option>
           <option value="delivered">Delivered</option>
           <option value="failed">Failed</option>
+          <option value="cancelled">Cancelled</option>
           <option value="refunded">Refunded</option>
         </select>
       </div>
@@ -281,6 +303,21 @@ export default function DeliveriesPanel() {
                       <FileText className="h-3 w-3" />
                       Logs
                     </button>
+                    {isFounder && (
+                      <select
+                        value={d.status}
+                        onChange={(e) => handleOverrideStatus(d.id, e.target.value as AdminDeliveryRow["status"])}
+                        aria-label="Override status"
+                        className="rounded border border-[#FFB800]/40 bg-[#18181B] px-1.5 py-1 text-[10px] text-[#FFB800] cursor-pointer"
+                      >
+                        <option value="pending">pending</option>
+                        <option value="processing">processing</option>
+                        <option value="delivered">delivered</option>
+                        <option value="failed">failed</option>
+                        <option value="cancelled">cancelled</option>
+                        <option value="refunded">refunded</option>
+                      </select>
+                    )}
                     {d.status === "failed" && (
                       <button
                         onClick={() => handleRetry(d.id)}

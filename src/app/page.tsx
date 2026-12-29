@@ -80,13 +80,6 @@ export default function HomePage() {
                 <Download className="h-4 w-4" />
                 {t.hero.downloadLauncher}
               </button>
-              <a
-                href="/how-to-play"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-[#18181B]/90 px-5 py-3.5 text-sm font-semibold text-white hover:border-[#FFB800]/50"
-              >
-                <BookOpen className="h-4 w-4" />
-                {t.hero.howToPlay}
-              </a>
             </div>
           </motion.div>
 

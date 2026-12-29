@@ -57,6 +57,8 @@ import {
 import { PackageCheck, Bell } from "lucide-react";
 import DeliveriesPanel from "@/components/admin/DeliveriesPanel";
 import AdminNotificationsPanel from "@/components/admin/AdminNotificationsPanel";
+import ServerManagementPanel from "@/components/admin/ServerManagementPanel";
+import NewsCmsPanel from "@/components/admin/NewsCmsPanel";
 
 type AdminTab =
   | "overview"
@@ -70,7 +72,7 @@ type AdminTab =
   | "audit";
 
 export default function AdminDashboardPage() {
-  const { user, authLoading, t, pushToast } = useApp();
+  const { user, authLoading, locale, t, pushToast } = useApp();
   const [tab, setTab] = useState<AdminTab>("overview");
   const [loadingData, setLoadingData] = useState(false);
 
@@ -263,8 +265,8 @@ export default function AdminDashboardPage() {
     { key: "roles", label: t.admin.tabs.roles, icon: KeyRound, perm: "dashboard.access" },
     { key: "servers", label: t.admin.tabs.servers, icon: Server, perm: "servers.manage" },
     { key: "store", label: t.admin.tabs.store, icon: ShoppingBag, perm: "store.manage" },
-    { key: "deliveries", label: "Deliveries", icon: PackageCheck, perm: "store.manage" },
-    { key: "notifications", label: "Notifications", icon: Bell, perm: "news.manage" },
+    { key: "deliveries", label: locale === "ka" ? "მიწოდებები" : locale === "ru" ? "Доставки" : "Deliveries", icon: PackageCheck, perm: "store.manage" },
+    { key: "notifications", label: locale === "ka" ? "შეტყობინებები" : locale === "ru" ? "Уведомления" : "Notifications", icon: Bell, perm: "news.manage" },
     { key: "news", label: t.admin.tabs.news, icon: Newspaper, perm: "news.manage" },
     { key: "audit", label: t.admin.tabs.audit, icon: ScrollText, perm: "audit.view" },
   ];
@@ -595,45 +597,8 @@ export default function AdminDashboardPage() {
             )}
 
             {/* PUNISHMENTS */}
-            {tab === "servers" && (
-              <div className="space-y-3">
-                {servers.map((s) => (
-                  <div key={s.id} className="rounded-xl border border-white/10 bg-[#0D0D0F] p-4 space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <div className="font-bold text-white">{s.name}</div>
-                        <div className="text-xs text-zinc-400">
-                          {s.modpack} • {s.version} • TPS: {s.tps} • {s.playersOnline}/{s.playersMax}
-                        </div>
-                      </div>
-                      <select
-                        value={s.status}
-                        onChange={async (e) => {
-                          const res = await updateServerAction({
-                            id: s.id,
-                            status: e.target.value as "online" | "offline" | "maintenance",
-                            playersMax: s.playersMax,
-                            serverHost: s.serverHost || undefined,
-                            manifestUrl: s.manifestUrl || undefined,
-                          });
-                          if (res.ok) {
-                            pushToast("Server updated", "success");
-                            void loadTab("servers");
-                          }
-                        }}
-                        className="rounded-lg border border-white/10 bg-[#18181B] px-2.5 py-1.5 text-xs font-bold text-white"
-                      >
-                        <option value="online">Online</option>
-                        <option value="maintenance">Maintenance</option>
-                        <option value="offline">Offline</option>
-                      </select>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+            {tab === "servers" && <ServerManagementPanel />}
 
-            {/* STORE */}
             {tab === "store" && (
               <div className="space-y-5">
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-6 rounded-xl border border-white/10 bg-[#0D0D0F] p-4">
@@ -746,97 +711,8 @@ export default function AdminDashboardPage() {
             )}
 
             {/* NEWS */}
-            {tab === "news" && (
-              <div className="space-y-5">
-                <div className="space-y-2 rounded-xl border border-white/10 bg-[#0D0D0F] p-4">
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                    <input
-                      placeholder={t.admin.news.slug}
-                      value={newArticle.slug}
-                      onChange={(e) => setNewArticle({ ...newArticle, slug: e.target.value })}
-                      className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white"
-                    />
-                    <input
-                      placeholder={t.admin.news.titleKa}
-                      value={newArticle.titleKa}
-                      onChange={(e) => setNewArticle({ ...newArticle, titleKa: e.target.value })}
-                      className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white"
-                    />
-                    <select
-                      value={newArticle.category}
-                      onChange={(e) =>
-                        setNewArticle({ ...newArticle, category: e.target.value as typeof newArticle.category })
-                      }
-                      className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white"
-                    >
-                      <option value="announcements">Announcements</option>
-                      <option value="updates">Updates</option>
-                      <option value="events">Events</option>
-                      <option value="maintenance">Maintenance</option>
-                    </select>
-                  </div>
-                  <input
-                    placeholder={t.admin.news.excerptKa}
-                    value={newArticle.excerptKa}
-                    onChange={(e) => setNewArticle({ ...newArticle, excerptKa: e.target.value })}
-                    className="w-full rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white"
-                  />
-                  <textarea
-                    rows={3}
-                    placeholder={t.admin.news.contentKa}
-                    value={newArticle.contentKa}
-                    onChange={(e) => setNewArticle({ ...newArticle, contentKa: e.target.value })}
-                    className="w-full rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white"
-                  />
-                  <button
-                    onClick={async () => {
-                      const res = await createNewsAction({
-                        ...newArticle,
-                        titleEn: newArticle.titleKa,
-                        titleRu: newArticle.titleKa,
-                      });
-                      if (res.ok) {
-                        pushToast("Article published", "success");
-                        setNewArticle({ slug: "", category: "announcements", titleKa: "", excerptKa: "", contentKa: "" });
-                        void loadTab("news");
-                      } else {
-                        pushToast(res.message || "Error", "error");
-                      }
-                    }}
-                    className="rounded-lg bg-[#FFB800] px-4 py-2 text-xs font-bold text-black cursor-pointer"
-                  >
-                    {t.admin.news.addArticle}
-                  </button>
-                </div>
+            {tab === "news" && <NewsCmsPanel />}
 
-                <div className="space-y-2">
-                  {news.map((n) => (
-                    <div
-                      key={n.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0D0D0F] p-3 text-xs"
-                    >
-                      <div>
-                        <div className="font-bold text-white">{n.titleKa}</div>
-                        <div className="text-zinc-400">
-                          {n.category} • {n.authorName} • {n.publishedAt.slice(0, 10)}
-                        </div>
-                      </div>
-                      <button
-                        onClick={async () => {
-                          await deleteNewsAction(n.id);
-                          void loadTab("news");
-                        }}
-                        className="rounded-lg border border-red-500/30 bg-red-500/10 p-1.5 text-red-400 cursor-pointer"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* AUDIT LOGS */}
             {tab === "deliveries" && <DeliveriesPanel />}
             {tab === "notifications" && <AdminNotificationsPanel />}
                         {tab === "audit" && (

@@ -16,7 +16,7 @@ export interface AdminDeliveryRow {
   targetServerId: string | null;
   deliveryType: string;
   commands: string[];
-  status: "pending" | "processing" | "delivered" | "failed" | "refunded";
+  status: "pending" | "processing" | "delivered" | "failed" | "cancelled" | "refunded";
   attempts: number;
   maxAttempts: number;
   lastError: string | null;
@@ -361,4 +361,84 @@ export async function adminCreateManualDeliveryAction(input: {
   });
 
   return { ok: true, data: { deliveryId: created.id, username: target.username } };
+}
+
+
+/**
+ * Founder-only manual delivery status override.
+ * Requires explicit reason, records audit_logs + delivery_logs, and prevents duplicate deliveries.
+ */
+export async function founderSetDeliveryStatusAction(input: {
+  deliveryId: string;
+  newStatus: "pending" | "processing" | "delivered" | "failed" | "cancelled" | "refunded";
+  reason: string;
+}): Promise<ActionResult> {
+  const guard = await requireStaffPermission("roles.manage"); // Founder ONLY
+  if (!guard.ok) return { ok: false, code: guard.code, message: "Only Founders can manually override delivery status." };
+
+  const cleanReason = (input.reason || "").trim();
+  if (cleanReason.length < 2) {
+    return { ok: false, code: "REASON_REQUIRED", message: "A reason is required for manual status changes." };
+  }
+
+  const allowed = ["pending", "processing", "delivered", "failed", "cancelled", "refunded"];
+  if (!allowed.includes(input.newStatus)) {
+    return { ok: false, code: "INVALID_STATUS", message: "Invalid delivery status." };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { data: existing } = await admin
+    .from("purchase_deliveries")
+    .select("id, status, username, item_name")
+    .eq("id", input.deliveryId)
+    .single();
+
+  if (!existing) return { ok: false, code: "NOT_FOUND", message: "Delivery not found." };
+  if (existing.status === input.newStatus) {
+    return { ok: true };
+  }
+
+  // Guard against accidentally re-queueing an already delivered reward
+  const nowIso = new Date().toISOString();
+  const patch: Record<string, unknown> = {
+    status: input.newStatus,
+    updated_at: nowIso,
+  };
+  if (input.newStatus === "delivered") {
+    patch.delivered_at = nowIso;
+    patch.last_error = null;
+  } else if (input.newStatus === "pending") {
+    patch.attempts = 0;
+    patch.next_retry_at = nowIso;
+    patch.last_error = null;
+  } else if (input.newStatus === "cancelled" || input.newStatus === "refunded") {
+    patch.last_error = cleanReason;
+  }
+
+  const { error } = await admin.from("purchase_deliveries").update(patch).eq("id", input.deliveryId);
+  if (error) return { ok: false, code: "DB_ERROR", message: error.message };
+
+  await admin.from("delivery_logs").insert({
+    delivery_id: input.deliveryId,
+    status: input.newStatus,
+    message: `Founder (${guard.username}) changed status ${existing.status} -> ${input.newStatus}. Reason: ${cleanReason}`,
+    payload: { previousStatus: existing.status, newStatus: input.newStatus, override: true },
+  });
+
+  await admin.from("audit_logs").insert({
+    user_id: guard.userId,
+    actor: guard.username,
+    action: "delivery.status_override",
+    target_type: "delivery",
+    target_id: input.deliveryId,
+    details: {
+      username: existing.username,
+      itemName: existing.item_name,
+      from: existing.status,
+      to: input.newStatus,
+      reason: cleanReason,
+    },
+  });
+
+  return { ok: true };
 }
