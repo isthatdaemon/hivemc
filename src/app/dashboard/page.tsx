@@ -112,7 +112,7 @@ export default function DashboardPage() {
   const [securityAlerts, setSecurityAlerts] = useState(true);
   const [visibility, setVisibility] = useState<"public" | "friends" | "private">("public");
 
-  const playerUuid = user.playerUuid || "Not assigned yet";
+  const playerUuid = user?.playerUuid || "Not assigned yet";
   const nextNickDate = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
 
   if (!user) {
