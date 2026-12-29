@@ -63,9 +63,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const profile = await getCurrentSessionUser();
       setUser(profile);
+      setActiveSkinUrlState(profile?.activeSkinUrl || "/images/default-skin.png");
+      setActiveCapeUrlState(profile?.activeCapeUrl || null);
       return profile;
     } catch {
       setUser(null);
+      setActiveSkinUrlState("/images/default-skin.png");
+      setActiveCapeUrlState(null);
       return null;
     } finally {
       setAuthLoading(false);
@@ -125,6 +129,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       // Ignore signout cleanup errors
     }
     setUser(null);
+    setActiveSkinUrlState("/images/default-skin.png");
+    setActiveCapeUrlState(null);
     setPurchaseItem(null);
     pushToast(
       locale === "ka"

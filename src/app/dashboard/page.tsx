@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import {
   LayoutDashboard,
@@ -24,12 +24,21 @@ import {
   CheckCircle2,
   Clock,
   MessageCircle,
+  Loader2,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { SITE_CONFIG } from "@/data/mockData";
 import SkinViewer3D, { type SkinModel } from "@/components/SkinViewer3D";
 import MinecraftAvatar from "@/components/MinecraftAvatar";
 import { evaluatePasswordStrength, validateMinecraftNickname } from "@/lib/minecraft/validation";
+import {
+  uploadSkinAction,
+  equipSkinAction,
+  deleteSkinAction,
+  uploadCustomCapeAction,
+  equipCustomCapeAction,
+  deleteCustomCapeAction,
+} from "@/actions/assets";
 
 type DashTab =
   | "overview"
@@ -90,6 +99,7 @@ export default function DashboardPage() {
     setActiveSkinUrl,
     activeCapeUrl,
     setActiveCapeUrl,
+    refreshUser,
     setAuthModal,
     logoutMock,
     pushToast,
@@ -100,15 +110,37 @@ export default function DashboardPage() {
   const [copiedUuid, setCopiedUuid] = useState(false);
 
   // Skin customization state (default skin = Photo 1: /images/default-skin.png)
-  const [skinModel, setSkinModel] = useState<SkinModel>("classic");
+  const [skinModel, setSkinModel] = useState<SkinModel>(user?.activeSkinModel || "classic");
   const [skinHistory, setSkinHistory] = useState<
     { id: string; name: string; url: string; model: SkinModel; date: string }[]
   >([]);
+  const [isSavingSkin, setIsSavingSkin] = useState(false);
   const skinInputRef = useRef<HTMLInputElement | null>(null);
 
   // Open custom cape management (all players can upload, preview, equip, remove)
   const [customCapes, setCustomCapes] = useState<CustomCapeItem[]>([]);
+  const [isSavingCape, setIsSavingCape] = useState(false);
   const capeInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Hydrate saved skins, capes, and model from Supabase whenever user refreshes/logs in
+  useEffect(() => {
+    if (!user) {
+      setSkinHistory([]);
+      setCustomCapes([]);
+      return;
+    }
+    if (user.activeSkinModel) setSkinModel(user.activeSkinModel);
+    if (user.skins) {
+      setSkinHistory(
+        user.skins.map((s) => ({ id: s.id, name: s.name, url: s.url, model: s.model, date: s.date }))
+      );
+    }
+    if (user.capes) {
+      setCustomCapes(
+        user.capes.map((c) => ({ id: c.id, name: c.name, url: c.url, date: c.date }))
+      );
+    }
+  }, [user]);
 
   // Nickname management state
   const [newNick, setNewNick] = useState("");
@@ -155,7 +187,7 @@ export default function DashboardPage() {
     setTimeout(() => setCopiedUuid(false), 1800);
   };
 
-  const handleSkinFile = (file?: File) => {
+  const handleSkinFile = async (file?: File) => {
     if (!file) return;
     if (file.type !== "image/png") {
       pushToast("Only PNG files are supported (64×64 or 64×32).", "error");
@@ -165,35 +197,30 @@ export default function DashboardPage() {
       pushToast("Skin file must be under 1 MB.", "error");
       return;
     }
-    const url = URL.createObjectURL(file);
-    const img = new window.Image();
-    img.onload = () => {
-      const ok = img.width === 64 && (img.height === 64 || img.height === 32);
-      if (!ok) {
-        URL.revokeObjectURL(url);
-        pushToast(
-          `Invalid dimensions (${img.width}×${img.height}). Required: 64×64 or 64×32.`,
-          "error"
-        );
+    setIsSavingSkin(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("model", skinModel);
+      fd.append("name", file.name.replace(/\.png$/i, "").slice(0, 24));
+      const res = await uploadSkinAction(fd);
+      if (!res.ok || !res.data) {
+        pushToast(res.message || "Failed to save skin to Supabase.", "error");
         return;
       }
-      setActiveSkinUrl(url);
+      setActiveSkinUrl(res.data.url);
       setSkinHistory((prev) => [
-        {
-          id: `${Date.now()}`,
-          name: file.name.replace(/\.png$/i, "").slice(0, 24),
-          url,
-          model: skinModel,
-          date: new Date().toISOString().slice(0, 10),
-        },
+        { id: res.data!.id, name: res.data!.name, url: res.data!.url, model: res.data!.model, date: res.data!.date },
         ...prev,
       ]);
-      pushToast("Skin & avatar updated!", "success");
-    };
-    img.src = url;
+      await refreshUser();
+      pushToast("Skin & avatar permanently saved!", "success");
+    } finally {
+      setIsSavingSkin(false);
+    }
   };
 
-  const handleCapeFile = (file?: File) => {
+  const handleCapeFile = async (file?: File) => {
     if (!file) return;
     if (file.type !== "image/png") {
       pushToast("Only PNG files are supported for capes (64×32).", "error");
@@ -203,28 +230,26 @@ export default function DashboardPage() {
       pushToast("Cape file must be under 1 MB.", "error");
       return;
     }
-    const url = URL.createObjectURL(file);
-    const img = new window.Image();
-    img.onload = () => {
-      if (img.width !== 64 || img.height !== 32) {
-        URL.revokeObjectURL(url);
-        pushToast(
-          `Invalid cape dimensions (${img.width}×${img.height}). Required: 64×32.`,
-          "error"
-        );
+    setIsSavingCape(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("name", file.name.replace(/\.png$/i, "").slice(0, 24));
+      const res = await uploadCustomCapeAction(fd);
+      if (!res.ok || !res.data) {
+        pushToast(res.message || "Failed to save custom cape to Supabase.", "error");
         return;
       }
-      const newCape: CustomCapeItem = {
-        id: `${Date.now()}`,
-        name: file.name.replace(/\.png$/i, "").slice(0, 24),
-        url,
-        date: new Date().toISOString().slice(0, 10),
-      };
-      setCustomCapes((prev) => [newCape, ...prev]);
-      setActiveCapeUrl(url);
-      pushToast("Custom cape uploaded and equipped!", "success");
-    };
-    img.src = url;
+      setCustomCapes((prev) => [
+        { id: res.data!.id, name: res.data!.name, url: res.data!.url, date: res.data!.date },
+        ...prev,
+      ]);
+      setActiveCapeUrl(res.data.url);
+      await refreshUser();
+      pushToast("Custom cape permanently saved and equipped!", "success");
+    } finally {
+      setIsSavingCape(false);
+    }
   };
 
   const checkNick = () => {
@@ -450,8 +475,8 @@ export default function DashboardPage() {
                     onClick={() => skinInputRef.current?.click()}
                     className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#FFB800]/35 bg-[#0D0D0F] p-8 text-center hover:border-[#FFB800]"
                   >
-                    <Upload className="h-8 w-8 text-[#FFB800]" />
-                    <p className="text-sm font-bold text-white">Drop Minecraft Skin PNG here</p>
+                    {isSavingSkin ? <Loader2 className="h-8 w-8 animate-spin text-[#FFB800]" /> : <Upload className="h-8 w-8 text-[#FFB800]" />}
+                    <p className="text-sm font-bold text-white">{isSavingSkin ? "Saving skin to Supabase..." : "Drop Minecraft Skin PNG here"}</p>
                     <p className="text-xs text-zinc-500">or click to browse</p>
                     <input
                       ref={skinInputRef}
@@ -477,8 +502,14 @@ export default function DashboardPage() {
                       </button>
                     ))}
                     <button
-                      onClick={() => {
+                      disabled={isSavingSkin}
+                      onClick={async () => {
+                        setIsSavingSkin(true);
+                        const res = await equipSkinAction(null);
+                        setIsSavingSkin(false);
+                        if (!res.ok) { pushToast(res.message || "Failed to reset skin.", "error"); return; }
                         setActiveSkinUrl("/images/default-skin.png");
+                        await refreshUser();
                         pushToast("Skin reset to default Hive skin.", "info");
                       }}
                       className="rounded-lg border border-white/15 px-3.5 py-2 text-xs font-bold text-zinc-300 hover:text-white cursor-pointer"
@@ -514,18 +545,33 @@ export default function DashboardPage() {
                           </div>
                           <div className="flex gap-2">
                             <button
-                              onClick={() => {
+                              disabled={isSavingSkin}
+                              onClick={async () => {
+                                setIsSavingSkin(true);
+                                const res = await equipSkinAction(item.id);
+                                setIsSavingSkin(false);
+                                if (!res.ok) { pushToast(res.message || "Failed to apply skin.", "error"); return; }
                                 setActiveSkinUrl(item.url);
                                 setSkinModel(item.model);
+                                await refreshUser();
+                                pushToast("Skin applied!", "success");
                               }}
-                              className="text-xs font-bold text-[#FFB800] cursor-pointer"
+                              className="text-xs font-bold text-[#FFB800] cursor-pointer disabled:opacity-50"
                             >
                               Apply
                             </button>
                             <button
-                              onClick={() =>
-                                setSkinHistory((p) => p.filter((s) => s.id !== item.id))
-                              }
+                              disabled={isSavingSkin}
+                              onClick={async () => {
+                                setIsSavingSkin(true);
+                                const res = await deleteSkinAction(item.id);
+                                setIsSavingSkin(false);
+                                if (!res.ok) { pushToast(res.message || "Failed to delete skin.", "error"); return; }
+                                setSkinHistory((p) => p.filter((s) => s.id !== item.id));
+                                if (res.data?.resetToDefault) setActiveSkinUrl("/images/default-skin.png");
+                                await refreshUser();
+                                pushToast("Skin deleted.", "info");
+                              }}
                               className="text-red-400 cursor-pointer"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -564,8 +610,14 @@ export default function DashboardPage() {
                     </div>
                     {activeCapeUrl && (
                       <button
-                        onClick={() => {
+                        disabled={isSavingCape}
+                        onClick={async () => {
+                          setIsSavingCape(true);
+                          const res = await equipCustomCapeAction(null);
+                          setIsSavingCape(false);
+                          if (!res.ok) { pushToast(res.message || "Failed to unequip cape.", "error"); return; }
                           setActiveCapeUrl(null);
+                          await refreshUser();
                           pushToast("Cape removed.", "info");
                         }}
                         className="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-bold text-zinc-300 hover:text-white cursor-pointer whitespace-nowrap"
@@ -584,8 +636,8 @@ export default function DashboardPage() {
                     onClick={() => capeInputRef.current?.click()}
                     className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#FFB800]/35 bg-[#0D0D0F] p-8 text-center hover:border-[#FFB800]"
                   >
-                    <Upload className="h-8 w-8 text-[#FFB800]" />
-                    <p className="text-sm font-bold text-white">Drop Custom Cape PNG here</p>
+                    {isSavingCape ? <Loader2 className="h-8 w-8 animate-spin text-[#FFB800]" /> : <Upload className="h-8 w-8 text-[#FFB800]" />}
+                    <p className="text-sm font-bold text-white">{isSavingCape ? "Saving cape to Supabase..." : "Drop Custom Cape PNG here"}</p>
                     <p className="text-xs text-zinc-500">64×32 PNG · max 1 MB</p>
                     <input
                       ref={capeInputRef}
@@ -621,12 +673,15 @@ export default function DashboardPage() {
                             </div>
                             <div className="flex items-center gap-2">
                               <button
-                                onClick={() => {
+                                disabled={isSavingCape}
+                                onClick={async () => {
+                                  setIsSavingCape(true);
+                                  const res = await equipCustomCapeAction(equipped ? null : cape.id);
+                                  setIsSavingCape(false);
+                                  if (!res.ok) { pushToast(res.message || "Failed to update cape.", "error"); return; }
                                   setActiveCapeUrl(equipped ? null : cape.url);
-                                  pushToast(
-                                    equipped ? "Cape unequipped." : `Equipped ${cape.name}`,
-                                    "info"
-                                  );
+                                  await refreshUser();
+                                  pushToast(equipped ? "Cape unequipped." : `Equipped ${cape.name}`, "success");
                                 }}
                                 className={`rounded-lg px-3 py-1.5 text-xs font-bold cursor-pointer ${
                                   equipped
@@ -637,9 +692,16 @@ export default function DashboardPage() {
                                 {equipped ? "Equipped" : "Equip"}
                               </button>
                               <button
-                                onClick={() => {
+                                disabled={isSavingCape}
+                                onClick={async () => {
+                                  setIsSavingCape(true);
+                                  const res = await deleteCustomCapeAction(cape.id);
+                                  setIsSavingCape(false);
+                                  if (!res.ok) { pushToast(res.message || "Failed to delete cape.", "error"); return; }
                                   if (equipped) setActiveCapeUrl(null);
                                   setCustomCapes((p) => p.filter((c) => c.id !== cape.id));
+                                  await refreshUser();
+                                  pushToast("Cape deleted.", "info");
                                 }}
                                 className="rounded-lg p-1.5 text-red-400 hover:bg-red-500/10 cursor-pointer"
                               >

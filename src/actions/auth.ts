@@ -223,7 +223,7 @@ export async function getCurrentSessionUser() {
 
   const admin = createSupabaseAdminClient();
 
-  const [profileRes, walletRes, statsRes, ranksRes, purchasesRes] = await Promise.all([
+  const [profileRes, walletRes, statsRes, ranksRes, purchasesRes, skinsRes, capesRes] = await Promise.all([
     admin.from("profiles").select("*").eq("id", user.id).maybeSingle(),
     admin.from("wallets").select("balance_hc").eq("user_id", user.id).maybeSingle(),
     admin.from("player_statistics").select("total_playtime_seconds").eq("user_id", user.id).maybeSingle(),
@@ -238,6 +238,17 @@ export async function getCurrentSessionUser() {
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
       .limit(50),
+    admin
+      .from("player_skins")
+      .select("id, name, storage_path, model, is_active, created_at")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false }),
+    admin
+      .from("player_capes")
+      .select("id, custom_name, custom_storage_path, is_custom, is_equipped, acquired_at")
+      .eq("user_id", user.id)
+      .eq("is_custom", true)
+      .order("acquired_at", { ascending: false }),
   ]);
 
   const profile = profileRes.data;
@@ -256,8 +267,35 @@ export async function getCurrentSessionUser() {
   const primaryRank = activeRanks[0] || { name: "PLAYER", color: "#A1A1AA" };
   const playtimeSeconds = Number(statsRes.data?.total_playtime_seconds ?? 0);
 
+  const savedSkins = (skinsRes.data || []).map((s: { id: string; name: string; storage_path: string; model: string; is_active: boolean; created_at: string }) => ({
+    id: s.id,
+    name: s.name,
+    url: admin.storage.from("skins").getPublicUrl(s.storage_path).data.publicUrl,
+    model: (s.model === "slim" ? "slim" : "classic") as "classic" | "slim",
+    isActive: Boolean(s.is_active),
+    date: (s.created_at || "").slice(0, 10),
+  }));
+  const activeSkin = savedSkins.find((s) => s.isActive) || null;
+
+  const savedCapes = (capesRes.data || [])
+    .filter((c: { custom_storage_path: string | null }) => Boolean(c.custom_storage_path))
+    .map((c: { id: string; custom_name: string | null; custom_storage_path: string; is_equipped: boolean; acquired_at: string }) => ({
+      id: c.id,
+      name: c.custom_name || "Custom Cape",
+      url: admin.storage.from("custom-capes").getPublicUrl(c.custom_storage_path).data.publicUrl,
+      isEquipped: Boolean(c.is_equipped),
+      date: (c.acquired_at || "").slice(0, 10),
+    }));
+  const activeCape = savedCapes.find((c) => c.isEquipped) || null;
+
   return {
     id: user.id,
+    activeSkinUrl: activeSkin?.url || "/images/default-skin.png",
+    activeSkinModel: activeSkin?.model || "classic",
+    activeCapeUrl: activeCape?.url || null,
+    activeCapeId: activeCape?.id || null,
+    skins: savedSkins,
+    capes: savedCapes,
     playerUuid: profile?.player_uuid || undefined,
     username: profile?.username || (user.user_metadata?.username as string) || user.email?.split("@")[0] || "Player",
     email: profile?.email || user.email || "",

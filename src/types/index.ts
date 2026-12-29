@@ -112,6 +112,24 @@ export interface PurchaseRecord {
   status: "completed" | "pending";
 }
 
+
+export interface SavedSkinRecord {
+  id: string;
+  name: string;
+  url: string;
+  model: "classic" | "slim";
+  isActive: boolean;
+  date: string;
+}
+
+export interface SavedCapeRecord {
+  id: string;
+  name: string;
+  url: string;
+  isEquipped: boolean;
+  date: string;
+}
+
 export interface UserProfile {
   id?: string;
   playerUuid?: string;
@@ -125,6 +143,12 @@ export interface UserProfile {
   playtimeHours: number;
   registeredAt: string;
   lastLoginAt?: string | null;
+  activeSkinUrl?: string;
+  activeSkinModel?: "classic" | "slim";
+  activeCapeUrl?: string | null;
+  activeCapeId?: string | null;
+  skins?: SavedSkinRecord[];
+  capes?: SavedCapeRecord[];
   purchases: PurchaseRecord[];
 }
 
