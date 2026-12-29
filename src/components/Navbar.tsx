@@ -26,6 +26,9 @@ import {
 } from "lucide-react";
 import NotificationBell from "@/components/NotificationBell";
 import MinecraftAvatar from "@/components/MinecraftAvatar";
+import ChristmasLights from "@/components/christmas/ChristmasLights";
+import { FestiveSantaHat } from "@/components/christmas/ChristmasDecorations";
+import { useChristmas } from "@/context/ChristmasContext";
 import { motion, AnimatePresence } from "framer-motion";
 import { useApp } from "@/context/AppContext";
 import { SITE_CONFIG } from "@/data/mockData";
@@ -48,6 +51,7 @@ function DiscordIcon({ className }: { className?: string }) {
 export default function Navbar() {
   const {t, locale, setLocale, user, logoutMock, setAuthModal, pushToast, activeSkinUrl, authLoading } = useApp();
   const pathname = usePathname();
+  const { christmasEnabled } = useChristmas();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -100,14 +104,21 @@ export default function Navbar() {
           href="/"
           className="absolute left-1/2 -translate-x-1/2 flex items-center shrink-0 whitespace-nowrap lg:static lg:translate-x-0"
         >
-          <Image
-            src="/images/logo.png"
-            alt="Hive Modded MC"
-            width={238}
-            height={68}
-            className="h-10 sm:h-12 md:h-14 w-auto object-contain transition-transform duration-200 hover:scale-[1.02]"
-            priority
-          />
+          <span className="relative inline-flex items-center">
+            {christmasEnabled && (
+              <FestiveSantaHat className="pointer-events-none absolute -left-2 -top-2.5 z-10 h-6 w-8 -rotate-12 drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)] sm:h-7 sm:w-9" />
+            )}
+            <Image
+              src="/images/logo.png"
+              alt="Hive Modded MC"
+              width={238}
+              height={68}
+              className={`h-10 sm:h-12 md:h-14 w-auto object-contain transition-all duration-200 hover:scale-[1.02] ${
+                christmasEnabled ? "drop-shadow-[0_0_12px_rgba(56,189,248,0.38)]" : ""
+              }`}
+              priority
+            />
+          </span>
         </Link>
 
         {/* Center: Compact single-line navigation */}
@@ -350,6 +361,8 @@ export default function Navbar() {
           </button>
         </div>
       </div>
+
+      <ChristmasLights />
 
       {/* Mobile Menu */}
       <AnimatePresence>

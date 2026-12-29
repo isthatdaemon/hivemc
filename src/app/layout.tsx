@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { Noto_Sans_Georgian, Inter, Press_Start_2P } from "next/font/google";
 import "./globals.css";
 import { AppProvider } from "@/context/AppContext";
+import { ChristmasProvider } from "@/context/ChristmasContext";
 import { getCurrentSessionUser } from "@/actions/auth";
+import { getChristmasEventEnabled } from "@/actions/siteSettings";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import AuthModal from "@/components/AuthModal";
@@ -11,6 +13,8 @@ import { Suspense } from "react";
 import ToastContainer from "@/components/ToastContainer";
 import FloatingSupportButton from "@/components/FloatingSupportButton";
 import PageLoader, { BrandLoader } from "@/components/PageLoader";
+import Snowfall from "@/components/christmas/Snowfall";
+import ChristmasDecorations from "@/components/christmas/ChristmasDecorations";
 
 const notoGeorgian = Noto_Sans_Georgian({
   subsets: ["georgian", "latin"],
@@ -55,26 +59,43 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   let initialUser = null;
+  let initialChristmas = false;
+
   try {
-    initialUser = await getCurrentSessionUser();
+    const [userRes, xmasRes] = await Promise.all([
+      getCurrentSessionUser(),
+      getChristmasEventEnabled(),
+    ]);
+    initialUser = userRes;
+    initialChristmas = xmasRes;
   } catch {
     initialUser = null;
+    initialChristmas = false;
   }
 
   return (
     <html
       lang="ka"
+      data-christmas={initialChristmas ? "true" : undefined}
       className={`${notoGeorgian.variable} ${inter.variable} ${pressStart.variable}`}
     >
       <body className="min-h-screen bg-[#0D0D0F] text-white antialiased">
         <AppProvider initialUser={initialUser}>
-          <Navbar />
-          <main className="min-h-[70vh]"><Suspense fallback={<BrandLoader />}><PageLoader>{children}</PageLoader></Suspense></main>
-          <Footer />
-          <AuthModal />
-          <PurchaseModal />
-          <ToastContainer />
-          <FloatingSupportButton />
+          <ChristmasProvider initialEnabled={initialChristmas}>
+            <Snowfall />
+            <Navbar />
+            <main className="min-h-[70vh]">
+              <Suspense fallback={<BrandLoader />}>
+                <PageLoader>{children}</PageLoader>
+              </Suspense>
+            </main>
+            <Footer />
+            <ChristmasDecorations />
+            <AuthModal />
+            <PurchaseModal />
+            <ToastContainer />
+            <FloatingSupportButton />
+          </ChristmasProvider>
         </AppProvider>
       </body>
     </html>

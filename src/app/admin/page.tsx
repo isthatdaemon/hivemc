@@ -59,6 +59,7 @@ import DeliveriesPanel from "@/components/admin/DeliveriesPanel";
 import AdminNotificationsPanel from "@/components/admin/AdminNotificationsPanel";
 import ServerManagementPanel from "@/components/admin/ServerManagementPanel";
 import NewsCmsPanel from "@/components/admin/NewsCmsPanel";
+import ChristmasEventToggle from "@/components/admin/ChristmasEventToggle";
 
 type AdminTab =
   | "overview"
@@ -290,14 +291,17 @@ export default function AdminDashboardPage() {
           <p className="mt-1 text-sm text-zinc-400">{t.admin.subtitle}</p>
         </div>
 
-        <button
-          onClick={() => void loadTab(tab)}
-          disabled={loadingData}
-          className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[#18181B] px-3.5 py-2 text-xs font-semibold text-zinc-200 hover:border-[#FFB800]/50 cursor-pointer"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loadingData ? "animate-spin text-[#FFB800]" : ""}`} />
-          Refresh
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {can("servers.manage") && <ChristmasEventToggle />}
+          <button
+            onClick={() => void loadTab(tab)}
+            disabled={loadingData}
+            className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-[#18181B] px-3.5 py-2 text-xs font-semibold text-zinc-200 hover:border-[#FFB800]/50 cursor-pointer"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loadingData ? "animate-spin text-[#FFB800]" : ""}`} />
+            Refresh
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12">
