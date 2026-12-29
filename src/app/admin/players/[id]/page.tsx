@@ -601,8 +601,6 @@ export default function AdminPlayerDetailsPage() {
                 )}
               </div>
             )}
-              </div>
-            )}
 
             {tab === "audit" && (
               <div className="space-y-2 text-xs">
