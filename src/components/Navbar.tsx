@@ -22,6 +22,7 @@ import {
   Newspaper,
   ScrollText,
   MoreHorizontal,
+  ShieldAlert,
 } from "lucide-react";
 import MinecraftAvatar from "@/components/MinecraftAvatar";
 import { motion, AnimatePresence } from "framer-motion";
@@ -293,6 +294,16 @@ export default function Navbar() {
                       <User className="h-4 w-4 text-zinc-400" />
                       {t.nav.myProfile}
                     </Link>
+                    {user.role && user.role !== "player" && (
+                      <Link
+                        href="/admin"
+                        onClick={() => setUserOpen(false)}
+                        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold text-[#FFB800] hover:bg-[#FFB800]/10"
+                      >
+                        <ShieldAlert className="h-4 w-4 text-[#FFB800]" />
+                        {t.admin?.title || "Admin Dashboard"}
+                      </Link>
+                    )}
                     <Link
                       href="/store"
                       onClick={() => setUserOpen(false)}

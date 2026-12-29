@@ -314,5 +314,86 @@
     "refund": "Политика возврата",
     "disclaimer": "Hive Modded MC не связан с Mojang AB или Microsoft.",
     "copyright": "© 2026 Hive Modded MC. Все права защищены."
+  },
+  "admin": {
+    "title": "Админ-панель",
+    "subtitle": "Управление ролями, игроками, наказаниями, серверами и магазином.",
+    "accessDenied": "Доступ запрещён",
+    "accessDeniedHint": "Этот раздел доступен только авторизованному персоналу.",
+    "backHome": "На главную",
+    "tabs": {
+      "overview": "Обзор",
+      "players": "Игроки",
+      "roles": "Роли и права",
+      "punishments": "Наказания",
+      "support": "Поддержка",
+      "servers": "Серверы",
+      "store": "Магазин",
+      "news": "Новости",
+      "audit": "Журнал аудита"
+    },
+    "kpi": {
+      "players": "Игроки",
+      "activeBans": "Активные баны",
+      "openTickets": "Открытые тикеты",
+      "activeSessions": "Активные сессии",
+      "onlineServers": "Онлайн серверы",
+      "logins24h": "Входы (24ч)"
+    },
+    "players": {
+      "search": "Поиск по нику или email...",
+      "allRoles": "Все роли",
+      "role": "Роль",
+      "rank": "Ранг",
+      "coins": "Hive Coins",
+      "status": "Статус",
+      "save": "Сохранить",
+      "adjustCoins": "Изменить HC",
+      "reason": "Причина",
+      "empty": "Игроки не найдены."
+    },
+    "punishments": {
+      "target": "Никнейм игрока",
+      "type": "Тип наказания",
+      "reason": "Причина",
+      "hours": "Длительность (ч)",
+      "issue": "Выдать наказание",
+      "revoke": "Снять",
+      "active": "Активно",
+      "inactive": "Закрыто"
+    },
+    "support": {
+      "open": "Открыт",
+      "inProgress": "В работе",
+      "resolved": "Решён",
+      "closed": "Закрыт",
+      "reply": "Ответ поддержки...",
+      "update": "Обновить",
+      "empty": "Обращений нет."
+    },
+    "servers": {
+      "host": "Адрес сервера",
+      "manifest": "URL манифеста модпака",
+      "maxPlayers": "Макс. игроков",
+      "save": "Сохранить"
+    },
+    "store": {
+      "addProduct": "Добавить товар",
+      "id": "ID",
+      "nameKa": "Название (KA)",
+      "priceHc": "Цена (HC)",
+      "priceGel": "Цена (GEL)",
+      "category": "Категория",
+      "active": "Активен",
+      "disabled": "Отключён"
+    },
+    "news": {
+      "addArticle": "Опубликовать",
+      "slug": "Slug (латиницей)",
+      "titleKa": "Заголовок (KA)",
+      "excerptKa": "Краткое описание",
+      "contentKa": "Текст",
+      "delete": "Удалить"
+    }
   }
 }

@@ -130,7 +130,10 @@ export interface SavedCapeRecord {
   date: string;
 }
 
+export type StaffRole = "player" | "support" | "moderator" | "admin" | "founder";
+
 export interface UserProfile {
+  role?: StaffRole;
   id?: string;
   playerUuid?: string;
   username: string;

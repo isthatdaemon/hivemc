@@ -314,5 +314,86 @@
     "refund": "Refund Policy",
     "disclaimer": "Hive Modded MC is not affiliated with Mojang AB or Microsoft.",
     "copyright": "© 2026 Hive Modded MC. All rights reserved."
+  },
+  "admin": {
+    "title": "Admin Dashboard",
+    "subtitle": "Manage staff roles, players, punishments, servers, store, and news.",
+    "accessDenied": "Access Denied",
+    "accessDeniedHint": "This area is restricted to authorized Hive Modded MC staff members.",
+    "backHome": "Back to Home",
+    "tabs": {
+      "overview": "Overview",
+      "players": "Players",
+      "roles": "Roles & Permissions",
+      "punishments": "Punishments",
+      "support": "Support",
+      "servers": "Servers",
+      "store": "Store",
+      "news": "News",
+      "audit": "Audit Logs"
+    },
+    "kpi": {
+      "players": "Total Players",
+      "activeBans": "Active Bans",
+      "openTickets": "Open Tickets",
+      "activeSessions": "Active Sessions",
+      "onlineServers": "Online Servers",
+      "logins24h": "Logins (24h)"
+    },
+    "players": {
+      "search": "Search by nickname or email...",
+      "allRoles": "All Roles",
+      "role": "Role",
+      "rank": "Rank",
+      "coins": "Hive Coins",
+      "status": "Status",
+      "save": "Save",
+      "adjustCoins": "Adjust HC",
+      "reason": "Reason",
+      "empty": "No players found."
+    },
+    "punishments": {
+      "target": "Player nickname",
+      "type": "Punishment type",
+      "reason": "Reason",
+      "hours": "Duration (hours)",
+      "issue": "Issue Punishment",
+      "revoke": "Revoke",
+      "active": "Active",
+      "inactive": "Closed"
+    },
+    "support": {
+      "open": "Open",
+      "inProgress": "In Progress",
+      "resolved": "Resolved",
+      "closed": "Closed",
+      "reply": "Staff response...",
+      "update": "Update",
+      "empty": "No support tickets found."
+    },
+    "servers": {
+      "host": "Server Host",
+      "manifest": "Modpack Manifest URL",
+      "maxPlayers": "Max Players",
+      "save": "Save"
+    },
+    "store": {
+      "addProduct": "Add / Update Product",
+      "id": "ID",
+      "nameKa": "Name (KA)",
+      "priceHc": "Price (HC)",
+      "priceGel": "Price (GEL)",
+      "category": "Category",
+      "active": "Active",
+      "disabled": "Disabled"
+    },
+    "news": {
+      "addArticle": "Publish Article",
+      "slug": "Slug (latin)",
+      "titleKa": "Title (KA)",
+      "excerptKa": "Short excerpt",
+      "contentKa": "Body content",
+      "delete": "Delete"
+    }
   }
 }

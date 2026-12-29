@@ -314,5 +314,86 @@
     "refund": "თანხის დაბრუნება",
     "disclaimer": "Hive Modded MC არ არის დაკავშირებული Mojang AB-სთან ან Microsoft-თან.",
     "copyright": "© 2026 Hive Modded MC. ყველა უფლება დაცულია."
+  },
+  "admin": {
+    "title": "ადმინ პანელი",
+    "subtitle": "როლების, მოთამაშეების, სერვერებისა და მაღაზიის მართვა.",
+    "accessDenied": "წვდომა აკრძალულია",
+    "accessDeniedHint": "ეს გვერდი ხელმისაწვდომია მხოლოდ ავტორიზებული სტაფისთვის.",
+    "backHome": "მთავარ გვერდზე დაბრუნება",
+    "tabs": {
+      "overview": "მიმოხილვა",
+      "players": "მოთამაშეები",
+      "roles": "როლები და უფლებები",
+      "punishments": "სასჯელები",
+      "support": "მხარდაჭერა",
+      "servers": "სერვერები",
+      "store": "მაღაზია",
+      "news": "სიახლეები",
+      "audit": "აუდიტის ლოგები"
+    },
+    "kpi": {
+      "players": "მოთამაშეები",
+      "activeBans": "აქტიური ბანები",
+      "openTickets": "ღია მოთხოვნები",
+      "activeSessions": "აქტიური სესიები",
+      "onlineServers": "ონლაინ სერვერები",
+      "logins24h": "შესვლები (24სთ)"
+    },
+    "players": {
+      "search": "ძებნა ნიკნეიმით ან ელ-ფოსტით...",
+      "allRoles": "ყველა როლი",
+      "role": "როლი",
+      "rank": "რანგი",
+      "coins": "Hive Coins",
+      "status": "სტატუსი",
+      "save": "შენახვა",
+      "adjustCoins": "HC ცვლილება",
+      "reason": "მიზეზი",
+      "empty": "მოთამაშეები ვერ მოიძებნა."
+    },
+    "punishments": {
+      "target": "მოთამაშის ნიკნეიმი",
+      "type": "სასჯელის ტიპი",
+      "reason": "მიზეზი",
+      "hours": "ხანგრძლივობა (საათი)",
+      "issue": "სასჯელის გაცემა",
+      "revoke": "გაუქმება",
+      "active": "აქტიური",
+      "inactive": "დასრულებული"
+    },
+    "support": {
+      "open": "ღია",
+      "inProgress": "მუშავდება",
+      "resolved": "მოგვარებული",
+      "closed": "დახურული",
+      "reply": "სტაფის პასუხი...",
+      "update": "განახლება",
+      "empty": "მხარდაჭერის მოთხოვნები არ არის."
+    },
+    "servers": {
+      "host": "სერვერის მისამართი",
+      "manifest": "მოდპაკის Manifest URL",
+      "maxPlayers": "მაქს. მოთამაშეები",
+      "save": "შენახვა"
+    },
+    "store": {
+      "addProduct": "პროდუქტის დამატება",
+      "id": "ID",
+      "nameKa": "სახელი (KA)",
+      "priceHc": "ფასი (HC)",
+      "priceGel": "ფასი (GEL)",
+      "category": "კატეგორია",
+      "active": "აქტიური",
+      "disabled": "გამორთული"
+    },
+    "news": {
+      "addArticle": "სიახლის გამოქვეყნება",
+      "slug": "Slug (ლათინურად)",
+      "titleKa": "სათაური (KA)",
+      "excerptKa": "მოკლე აღწერა",
+      "contentKa": "ტექსტი",
+      "delete": "წაშლა"
+    }
   }
 }

@@ -7,6 +7,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { validateMinecraftNickname } from "@/lib/minecraft/validation";
 import { checkRateLimit } from "@/lib/security/rate-limit";
+import { normalizeRole } from "@/lib/auth/rbac";
 
 const RegisterSchema = z
   .object({
@@ -301,6 +302,7 @@ export async function getCurrentSessionUser() {
     email: profile?.email || user.email || "",
     emailVerified: Boolean(user.email_confirmed_at),
     accountStatus: profile?.account_status || "active",
+    role: normalizeRole(profile?.role),
     rank: primaryRank.name,
     rankColor: primaryRank.color,
     hiveCoins: Number(walletRes.data?.balance_hc ?? 0),
