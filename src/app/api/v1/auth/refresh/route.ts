@@ -85,5 +85,10 @@ export async function POST(request: Request) {
     expiresIn,
     refreshToken: newRefreshToken,
     refreshExpiresAt: newExpiresAt,
+    player: {
+      id: profile.id,
+      playerUuid: profile.player_uuid,
+      username: profile.username,
+    },
   });
 }
