@@ -22,10 +22,29 @@ export function hashToken(token: string): string {
   return crypto.createHash("sha256").update(token).digest("hex");
 }
 
+function normalizePem(raw: string | null): string | null {
+  if (!raw) return null;
+  const cleaned = raw
+    .trim()
+    .replace(/^["']|["']$/g, "")
+    .replace(/\\n/g, "\n")
+    .replace(/\r\n/g, "\n")
+    .trim();
+  return cleaned || null;
+}
+
 async function getSigningKey() {
   const { privateKey } = getLauncherSigningKeys();
-  if (privateKey) {
-    return { key: await importPKCS8(privateKey, "EdDSA"), alg: "EdDSA" as const };
+  const normalized = normalizePem(privateKey);
+  if (normalized && normalized.includes("BEGIN PRIVATE KEY")) {
+    try {
+      return { key: await importPKCS8(normalized, "EdDSA"), alg: "EdDSA" as const };
+    } catch (err) {
+      console.warn(
+        "[launcher/tokens] Invalid PKCS#8 LAUNCHER_SIGNING_PRIVATE_KEY, falling back to HS256:",
+        err instanceof Error ? err.message : err
+      );
+    }
   }
   const secret = process.env.SUPABASE_SECRET_KEY || "dev-only-insecure-fallback-change-me";
   return { key: new TextEncoder().encode(secret), alg: "HS256" as const };
@@ -33,8 +52,16 @@ async function getSigningKey() {
 
 async function getVerifyKey() {
   const { publicKey } = getLauncherSigningKeys();
-  if (publicKey) {
-    return { key: await importSPKI(publicKey, "EdDSA"), alg: "EdDSA" as const };
+  const normalized = normalizePem(publicKey);
+  if (normalized && normalized.includes("BEGIN PUBLIC KEY")) {
+    try {
+      return { key: await importSPKI(normalized, "EdDSA"), alg: "EdDSA" as const };
+    } catch (err) {
+      console.warn(
+        "[launcher/tokens] Invalid SPKI LAUNCHER_SIGNING_PUBLIC_KEY, falling back to HS256:",
+        err instanceof Error ? err.message : err
+      );
+    }
   }
   const secret = process.env.SUPABASE_SECRET_KEY || "dev-only-insecure-fallback-change-me";
   return { key: new TextEncoder().encode(secret), alg: "HS256" as const };
