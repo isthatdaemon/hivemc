@@ -40,9 +40,8 @@ import {
   equipCustomCapeAction,
   deleteCustomCapeAction,
 } from "@/actions/assets";
-import { Bell, Bug } from "lucide-react";
+import { Bell } from "lucide-react";
 import NotificationsPanel from "@/components/dashboard/NotificationsPanel";
-import BugReportsPanel from "@/components/dashboard/BugReportsPanel";
 
 type DashTab =
   | "overview"
@@ -87,7 +86,7 @@ export default function DashboardPage() {
     if (typeof window === "undefined") return;
     const sp = new URLSearchParams(window.location.search);
     const tParam = sp.get("tab") as DashTab | null;
-    if (tParam && ["overview", "skins", "capes", "settings", "security", "balance", "purchases", "notifications", "bugs"].includes(tParam)) {
+    if (tParam && ["overview", "skins", "capes", "settings", "security", "balance", "purchases", "notifications"].includes(tParam)) {
       setTab(tParam);
     }
     const idParam = sp.get("id");
@@ -261,7 +260,6 @@ export default function DashboardPage() {
     { id: "balance", label: d.tabs.balance, icon: Coins },
     { id: "purchases", label: d.tabs.purchases, icon: History },
     { id: "notifications", label: locale === "ka" ? "შეტყობინებები" : locale === "ru" ? "Уведомления" : "Notifications", icon: Bell },
-    { id: "bugs", label: locale === "ka" ? "ბაგები" : locale === "ru" ? "Баги" : "Bug Reports", icon: Bug },
   ];
 
   return (
@@ -949,12 +947,6 @@ export default function DashboardPage() {
           {tab === "notifications" && (
             <div className="rounded-2xl border border-white/10 bg-[#18181B] p-4 sm:p-6">
               <NotificationsPanel initialSelectedId={initialNotifId} />
-            </div>
-          )}
-
-          {tab === "bugs" && (
-            <div className="rounded-2xl border border-white/10 bg-[#18181B] p-4 sm:p-6">
-              <BugReportsPanel />
             </div>
           )}
         </div>

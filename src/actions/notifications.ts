@@ -159,8 +159,7 @@ export async function getMyNotificationsAction(params?: {
       "id, notification_id, is_read, read_at, created_at, notifications!inner(id, category, priority, title_ka, title_en, title_ru, message_ka, message_en, message_ru, link_url, created_by_name, scheduled_for)"
     )
     .eq("user_id", userRes.user.id)
-    .is("deleted_at", null)
-    .order("created_at", { ascending: false })
+        .order("created_at", { ascending: false })
     .limit(250);
 
   if (error) return { ok: false, code: "DB_ERROR", message: error.message };
@@ -250,14 +249,59 @@ export async function deleteNotificationAction(recipientId: string): Promise<Act
   if (!userRes?.user) return { ok: false, code: "UNAUTHORIZED" };
 
   const admin = createSupabaseAdminClient();
+  // Look up notification_id first so we only delete this player's recipient row
+  // (shared announcements remain intact for other players)
+  const { data: rec } = await admin
+    .from("notification_recipients")
+    .select("id, notification_id")
+    .eq("id", recipientId)
+    .eq("user_id", userRes.user.id)
+    .single();
+
+  if (!rec) return { ok: false, code: "NOT_FOUND", message: "Notification not found." };
+
   const { error } = await admin
     .from("notification_recipients")
-    .update({ deleted_at: new Date().toISOString() })
+    .delete()
     .eq("id", recipientId)
     .eq("user_id", userRes.user.id);
 
   if (error) return { ok: false, code: "DB_ERROR", message: error.message };
+
+  // Clean up orphaned personal notification if zero recipients remain
+  const { count } = await admin
+    .from("notification_recipients")
+    .select("id", { count: "exact", head: true })
+    .eq("notification_id", rec.notification_id);
+  if ((count ?? 0) === 0) {
+    await admin.from("notifications").delete().eq("id", rec.notification_id).eq("target_type", "user");
+  }
+
   return { ok: true };
+}
+
+export async function deleteAllNotificationsAction(): Promise<ActionResult<{ deleted: number }>> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return { ok: false, code: "BACKEND_NOT_CONFIGURED" };
+  const { data: userRes } = await supabase.auth.getUser();
+  if (!userRes?.user) return { ok: false, code: "UNAUTHORIZED" };
+
+  const admin = createSupabaseAdminClient();
+  const { data: rows, error: fetchErr } = await admin
+    .from("notification_recipients")
+    .select("id, notification_id")
+    .eq("user_id", userRes.user.id);
+
+  if (fetchErr) return { ok: false, code: "DB_ERROR", message: fetchErr.message };
+  if (!rows || rows.length === 0) return { ok: true, data: { deleted: 0 } };
+
+  const { error } = await admin
+    .from("notification_recipients")
+    .delete()
+    .eq("user_id", userRes.user.id);
+
+  if (error) return { ok: false, code: "DB_ERROR", message: error.message };
+  return { ok: true, data: { deleted: rows.length } };
 }
 
 // ---------------------------------------------------------------------------

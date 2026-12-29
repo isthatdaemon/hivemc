@@ -36,7 +36,7 @@ import {
   type AdminPlayerDossier,
 } from "@/actions/adminPlayerDetail";
 
-type DetailTab = "punishments" | "purchases" | "deliveries" | "gifts" | "bugs" | "audit";
+type DetailTab = "punishments" | "purchases" | "deliveries" | "gifts" | "audit";
 
 export default function AdminPlayerDetailsPage() {
   const params = useParams<{ id: string }>();
@@ -132,8 +132,12 @@ export default function AdminPlayerDetailsPage() {
   };
 
   const handleRevoke = async (punishmentId: string) => {
-    if (!confirm("Revoke this punishment?")) return;
-    const res = await revokePunishmentAction(punishmentId);
+    const reason = prompt("Enter reason for revoking this punishment (required):");
+    if (!reason || reason.trim().length < 2) {
+      pushToast("A revocation reason is required.", "error");
+      return;
+    }
+    const res = await revokePunishmentAction(punishmentId, reason.trim());
     if (!res.ok) {
       pushToast(res.message || "Failed to revoke punishment", "error");
       return;
@@ -185,17 +189,28 @@ export default function AdminPlayerDetailsPage() {
   };
 
   const handleQuickGift = async () => {
-    const amountStr = prompt("Gift Hive Coins amount:", "100");
-    if (!amountStr) return;
-    const amount = Number(amountStr);
-    if (!Number.isFinite(amount) || amount <= 0) return;
+    const itemType = (prompt("Gift type (coins, rank, key, cosmetic, product, item):", "coins") || "").trim().toLowerCase() as
+      | "rank" | "coins" | "product" | "cosmetic" | "key" | "item";
+    if (!["coins", "rank", "key", "cosmetic", "product", "item"].includes(itemType)) return;
+    const itemName = (prompt("Item / Rank / Reward Name:", itemType === "coins" ? "Hive Coins Gift" : "Honey Crate Key") || "").trim();
+    if (!itemName) return;
+    const amount = Math.max(1, Number(prompt("Quantity / HC Amount:", itemType === "coins" ? "100" : "1") || 1));
+    const itemId = itemType === "rank" ? (prompt("Rank ID (nectar, pollen, honey, amber, royal, hive+):", "nectar") || "").trim() || null : null;
+    const durStr = itemType === "rank" ? prompt("Duration in days (leave empty for Lifetime):", "30") : "";
+    const durationDays = durStr && Number(durStr) > 0 ? Number(durStr) : null;
+    const targetServerId = itemType === "coins" ? null : (prompt("Target server (hive-tech or empty for network):", "hive-tech") || "").trim() || null;
+    const message = (prompt("Optional custom message to player:", "") || "").trim() || undefined;
     const res = await adminSendGiftAction({
       targetUserId: userId,
-      itemType: "coins",
-      itemName: `${amount} HC Gift`,
+      itemType,
+      itemId,
+      itemName,
       amount,
+      durationDays,
+      targetServerId,
+      message,
     });
-    pushToast(res.ok ? "Gift sent!" : res.message || "Failed", res.ok ? "success" : "error");
+    pushToast(res.ok ? "Gift sent & player notified!" : res.message || "Failed", res.ok ? "success" : "error");
     if (res.ok) void load();
   };
 
@@ -379,10 +394,55 @@ export default function AdminPlayerDetailsPage() {
             )}
           </div>
 
+
+          {/* IP Information (Admin & Founder ONLY — audited) */}
+          {dossier.ipInfo && (
+            <div className="rounded-2xl border border-amber-500/20 bg-[#18181B] p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-[#FFB800]">IP & Security Information (Admin/Founder Only)</h2>
+                <span className="text-[10px] uppercase tracking-wider text-zinc-500">Access Logged</span>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2 text-xs">
+                <div className="rounded-xl border border-white/10 bg-[#0D0D0F] p-3">
+                  <p className="text-zinc-500">Registration IP</p>
+                  <p className="mt-0.5 font-mono text-sm font-semibold text-white">{dossier.ipInfo.registrationIp || "—"}</p>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-[#0D0D0F] p-3">
+                  <p className="text-zinc-500">Last Login IP</p>
+                  <p className="mt-0.5 font-mono text-sm font-semibold text-white">{dossier.ipInfo.lastLoginIp || "—"}</p>
+                </div>
+              </div>
+              {dossier.ipInfo.recentLogins.length > 0 && (
+                <div className="overflow-x-auto rounded-xl border border-white/10 bg-[#0D0D0F]">
+                  <table className="w-full text-left text-[11px]">
+                    <thead className="border-b border-white/10 text-zinc-500">
+                      <tr>
+                        <th className="px-3 py-2">IP Address</th>
+                        <th className="px-3 py-2">Source</th>
+                        <th className="px-3 py-2">Status</th>
+                        <th className="px-3 py-2">Date</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/5 text-zinc-300">
+                      {dossier.ipInfo.recentLogins.map((l) => (
+                        <tr key={l.id}>
+                          <td className="px-3 py-1.5 font-mono">{l.ipAddress || "—"}</td>
+                          <td className="px-3 py-1.5 capitalize">{l.source}</td>
+                          <td className="px-3 py-1.5">{l.success ? "Success" : "Failed"}</td>
+                          <td className="px-3 py-1.5 text-zinc-500">{new Date(l.createdAt).toLocaleString()}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* History & Punishment Management Tabs */}
           <div className="rounded-2xl border border-white/10 bg-[#18181B] p-5 space-y-4">
             <div className="flex flex-wrap gap-2 border-b border-white/10 pb-3">
-              {(["punishments", "purchases", "deliveries", "gifts", "bugs", "audit"] as DetailTab[]).map((k) => (
+              {(["punishments", "purchases", "deliveries", "gifts", "audit"] as DetailTab[]).map((k) => (
                 <button
                   key={k}
                   onClick={() => setTab(k)}
@@ -474,6 +534,13 @@ export default function AdminPlayerDetailsPage() {
                             By {p.issuedBy} • {new Date(p.createdAt).toLocaleString()}
                             {p.expiresAt ? ` • Expires ${new Date(p.expiresAt).toLocaleString()}` : ""}
                           </p>
+                          {p.revokedBy && (
+                            <p className="text-[11px] text-emerald-400">
+                              Revoked by {p.revokedBy}
+                              {p.revokedAt ? ` on ${new Date(p.revokedAt).toLocaleString()}` : ""}
+                              {p.revokeReason ? ` — Reason: ${p.revokeReason}` : ""}
+                            </p>
+                          )}
                         </div>
                         {p.isActive && can("punishments.manage") && (
                           <button
@@ -534,19 +601,6 @@ export default function AdminPlayerDetailsPage() {
                 )}
               </div>
             )}
-
-            {tab === "bugs" && (
-              <div className="space-y-2 text-xs">
-                {dossier.bugReports.length === 0 ? (
-                  <p className="py-6 text-center text-zinc-500">No bug reports submitted.</p>
-                ) : (
-                  dossier.bugReports.map((b) => (
-                    <div key={b.id} className="flex justify-between rounded-lg bg-[#0D0D0F] p-3">
-                      <span className="text-white">{b.title}</span>
-                      <span className="uppercase text-sky-400">{b.status}</span>
-                    </div>
-                  ))
-                )}
               </div>
             )}
 

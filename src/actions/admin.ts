@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { createNotification } from "./notifications";
 import {
   hasPermission,
   normalizeRole,
@@ -523,9 +524,14 @@ export async function issuePunishmentAction(input: unknown): Promise<AdminResult
   return { ok: true };
 }
 
-export async function revokePunishmentAction(punishmentId: string): Promise<AdminResult> {
+export async function revokePunishmentAction(punishmentId: string, reason?: string): Promise<AdminResult> {
   const guard = await requireStaffPermission("punishments.manage");
   if (!guard.ok) return { ok: false, code: guard.code, message: guard.message };
+
+  const cleanReason = (reason || "").trim();
+  if (cleanReason.length < 2) {
+    return { ok: false, code: "REASON_REQUIRED", message: "A reason is required to revoke a punishment." };
+  }
 
   const admin = createSupabaseAdminClient();
   const { data: row } = await admin
@@ -535,7 +541,16 @@ export async function revokePunishmentAction(punishmentId: string): Promise<Admi
     .single();
   if (!row) return { ok: false, code: "NOT_FOUND", message: "Punishment not found." };
 
-  const { error } = await admin.from("punishments").update({ is_active: false }).eq("id", punishmentId);
+  const nowIso = new Date().toISOString();
+  const { error } = await admin
+    .from("punishments")
+    .update({
+      is_active: false,
+      revoked_by: guard.username,
+      revoked_at: nowIso,
+      revoke_reason: cleanReason,
+    })
+    .eq("id", punishmentId);
   if (error) return { ok: false, code: "DB_ERROR", message: error.message };
 
   // Restore account_status if no other active ban/suspension exists
@@ -550,7 +565,22 @@ export async function revokePunishmentAction(punishmentId: string): Promise<Admi
     action: "punishment.revoked",
     targetType: "punishment",
     targetId: punishmentId,
-    details: { userId: row.user_id, type: row.type },
+    details: { userId: row.user_id, type: row.type, revokeReason: cleanReason },
+  });
+
+  await createNotification({
+    userIds: [row.user_id],
+    category: "punishment",
+    priority: "normal",
+    titleKa: "სასჯელი მოხსნილია",
+    titleEn: "Punishment Revoked",
+    titleRu: "Наказание снято",
+    messageKa: `თქვენი ${String(row.type).toUpperCase()} მოხსნილია ${guard.username}-ის მიერ. მიზეზი: ${cleanReason}`,
+    messageEn: `Your ${String(row.type).toUpperCase()} was revoked by ${guard.username}. Reason: ${cleanReason}`,
+    messageRu: `Ваше наказание (${String(row.type).toUpperCase()}) снято администратором ${guard.username}. Причина: ${cleanReason}`,
+    linkUrl: "/dashboard?tab=notifications",
+    createdBy: guard.userId,
+    createdByName: guard.username,
   });
 
   return { ok: true };
@@ -779,7 +809,7 @@ export async function listAdminProductsAction(): Promise<AdminResult<AdminProduc
     data: (data || []).map((p) => ({
       id: p.id,
       category: p.category,
-      rankId: p.rank_id ?? null,
+      rankId: p.grants_rank_id ?? p.rank_id ?? null,
       nameKa: p.name_ka,
       nameEn: p.name_en,
       nameRu: p.name_ru,
@@ -828,6 +858,36 @@ export async function toggleProductActiveAction(productId: string, isActive: boo
   return { ok: true };
 }
 
+
+export async function deleteProductAction(productId: string): Promise<AdminResult> {
+  const guard = await requireStaffPermission("store.manage");
+  if (!guard.ok) return { ok: false, code: guard.code, message: guard.message };
+
+  const admin = createSupabaseAdminClient();
+  // Safely delete product (purchase history is preserved via on delete set null)
+  const { error } = await admin.from("products").delete().eq("id", productId);
+  if (error) {
+    // Fallback to deactivate if a legacy FK constraint blocks hard delete
+    const { error: deactErr } = await admin
+      .from("products")
+      .update({ is_active: false, updated_at: new Date().toISOString() })
+      .eq("id", productId);
+    if (deactErr) return { ok: false, code: "DB_ERROR", message: error.message };
+  }
+
+  await logAudit({
+    actorId: guard.userId,
+    actorName: guard.username,
+    action: "product.deleted",
+    targetType: "product",
+    targetId: productId,
+  });
+
+  revalidatePath("/store");
+  revalidatePath("/api/v1/store/products");
+  return { ok: true };
+}
+
 export async function upsertProductAction(input: {
   id: string;
   category: "ranks" | "coins" | "keys" | "cosmetics" | "services";
@@ -863,7 +923,7 @@ export async function upsertProductAction(input: {
   const { error } = await admin.from("products").upsert({
     id: cleanId,
     category: input.category,
-    rank_id: input.rankId || null,
+    grants_rank_id: input.rankId || null,
     name_ka: input.nameKa.trim(),
     name_en: input.nameEn.trim() || input.nameKa.trim(),
     name_ru: input.nameRu.trim() || input.nameKa.trim(),

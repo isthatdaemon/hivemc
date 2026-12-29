@@ -247,3 +247,118 @@ export async function adminProcessExpiringRanksAction(): Promise<
 
   return { ok: true, data: { reminded, expired } };
 }
+
+
+/**
+ * Manual admin delivery — NEVER deducts Hive Coins from the recipient.
+ * Supports searching by username or player UUID, optional quantity, duration,
+ * target server, custom message, and administrative reason.
+ */
+export async function adminCreateManualDeliveryAction(input: {
+  targetQuery: string;
+  itemName: string;
+  productId?: string | null;
+  targetServerId?: string | null;
+  deliveryType: "command" | "entitlement" | "rank" | "coins";
+  commands?: string[];
+  quantity?: number;
+  durationDays?: number | null;
+  customMessage?: string;
+  reason: string;
+}): Promise<ActionResult<{ deliveryId: string; username: string }>> {
+  const guard = await requireStaffPermission("store.manage");
+  if (!guard.ok) return { ok: false, code: guard.code, message: guard.message };
+
+  const q = input.targetQuery.trim();
+  if (!q || !input.itemName.trim() || !input.reason.trim()) {
+    return { ok: false, code: "VALIDATION_ERROR", message: "Player, item name, and reason are required." };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(q);
+  const { data: target } = isUuid
+    ? await admin.from("profiles").select("id, player_uuid, username").or(`id.eq.${q},player_uuid.eq.${q}`).single()
+    : await admin.from("profiles").select("id, player_uuid, username").ilike("username", q).single();
+
+  if (!target) {
+    return { ok: false, code: "NOT_FOUND", message: "Player not found." };
+  }
+
+  const qty = Math.max(1, Number(input.quantity || 1));
+  const rawCmds = (input.commands || [])
+    .map((c) => c.trim())
+    .filter(Boolean)
+    .map((cmd) =>
+      cmd
+        .replaceAll("{uuid}", target.player_uuid)
+        .replaceAll("{username}", target.username.replace(/[^a-zA-Z0-9_]/g, ""))
+        .replaceAll("{qty}", String(qty))
+        .replaceAll("{quantity}", String(qty))
+        .replaceAll("{days}", String(input.durationDays || 30))
+    );
+
+  const label = qty > 1 ? `${input.itemName.trim()} x${qty}` : input.itemName.trim();
+  const idempKey = `manual:${guard.userId}:${target.id}:${Date.now()}`;
+
+  const { data: created, error } = await admin
+    .from("purchase_deliveries")
+    .insert({
+      idempotency_key: idempKey,
+      user_id: target.id,
+      player_uuid: target.player_uuid,
+      username: target.username,
+      product_id: input.productId || null,
+      item_name: label,
+      target_server_id: input.targetServerId?.trim() || null,
+      delivery_type: input.deliveryType === "command" ? "command" : "entitlement",
+      commands: rawCmds,
+      status: "pending",
+    })
+    .select("id")
+    .single();
+
+  if (error || !created) {
+    return { ok: false, code: "DB_ERROR", message: error?.message || "Failed to queue manual delivery." };
+  }
+
+  await admin.from("delivery_logs").insert({
+    delivery_id: created.id,
+    server_id: input.targetServerId?.trim() || null,
+    status: "pending",
+    message: `Manual delivery queued by ${guard.username}: ${input.reason.trim()}`,
+    payload: { manual: true, quantity: qty, durationDays: input.durationDays || null },
+  });
+
+  await admin.from("audit_logs").insert({
+    user_id: guard.userId,
+    actor: guard.username,
+    action: "delivery.manual_created",
+    target_type: "profile",
+    target_id: target.id,
+    details: {
+      deliveryId: created.id,
+      username: target.username,
+      itemName: label,
+      targetServerId: input.targetServerId || "network",
+      reason: input.reason.trim(),
+      customMessage: input.customMessage?.trim() || null,
+    },
+  });
+
+  await createNotification({
+    userIds: [target.id],
+    category: "gift",
+    priority: "normal",
+    titleKa: "თქვენ მიიღეთ ჯილდო ადმინისტრაციისგან!",
+    titleEn: "Reward Queued by Staff!",
+    titleRu: "Награда от администрации!",
+    messageKa: `${label} დაემატა მიწოდების რიგში.${input.customMessage ? ` "${input.customMessage.trim()}"` : ""}`,
+    messageEn: `${label} has been queued for your Minecraft account.${input.customMessage ? ` "${input.customMessage.trim()}"` : ""}`,
+    messageRu: `${label} добавлено в очередь доставки.${input.customMessage ? ` "${input.customMessage.trim()}"` : ""}`,
+    linkUrl: "/dashboard?tab=notifications",
+    createdBy: guard.userId,
+    createdByName: guard.username,
+  });
+
+  return { ok: true, data: { deliveryId: created.id, username: target.username } };
+}

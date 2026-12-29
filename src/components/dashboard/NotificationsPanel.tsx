@@ -15,6 +15,7 @@ import {
 import { useApp } from "@/context/AppContext";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
+  deleteAllNotificationsAction,
   deleteNotificationAction,
   getMyNotificationsAction,
   markAllNotificationsReadAction,
@@ -138,6 +139,20 @@ export default function NotificationsPanel({ initialSelectedId }: { initialSelec
     void load();
   };
 
+  const handleDeleteAll = async () => {
+    if (!confirm(locale === "ka" ? "წაიშალოს ყველა შეტყობინება?" : locale === "ru" ? "Удалить все уведомления?" : "Delete all notifications permanently?")) return;
+    const res = await deleteAllNotificationsAction();
+    if (!res.ok) {
+      pushToast(res.message || "Failed to delete all", "error");
+      return;
+    }
+    setItems([]);
+    setTotal(0);
+    setUnreadCount(0);
+    setSelected(null);
+    pushToast(locale === "ka" ? "ყველა შეტყობინება წაიშალა" : "All notifications deleted", "success");
+  };
+
   const handleDelete = async (recipientId: string) => {
     const res = await deleteNotificationAction(recipientId);
     if (!res.ok) {
@@ -173,6 +188,15 @@ export default function NotificationsPanel({ initialSelectedId }: { initialSelec
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           </button>
+          {items.length > 0 && (
+            <button
+              onClick={handleDeleteAll}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-400 hover:bg-rose-500/20 cursor-pointer"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              {locale === "ka" ? "ყველას წაშლა" : locale === "ru" ? "Удалить все" : "Delete All"}
+            </button>
+          )}
           {unreadCount > 0 && (
             <button
               onClick={handleMarkAll}

@@ -163,7 +163,7 @@ export default function Navbar() {
                     {t.nav.faq}
                   </Link>
                   <Link
-                    href="/#how-to-play"
+                    href="/how-to-play"
                     onClick={() => setMoreOpen(false)}
                     className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-zinc-200 hover:bg-white/5 hover:text-[#FFB800]"
                   >

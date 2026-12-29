@@ -195,12 +195,12 @@ export async function purchaseProductAction(
     ? product.delivery_commands.map(String)
     : [];
 
-  if (product.category === "ranks" && product.rank_id) {
+  if (product.category === "ranks" && (product.grants_rank_id || product.rank_id)) {
     const { data: existingSub } = await admin
       .from("rank_subscriptions")
       .select("*")
       .eq("user_id", userId)
-      .eq("rank_id", product.rank_id)
+      .eq("rank_id", (product.grants_rank_id || product.rank_id))
       .eq("status", "active")
       .order("created_at", { ascending: false })
       .limit(1)
@@ -230,7 +230,7 @@ export async function purchaseProductAction(
       await admin.from("rank_subscriptions").insert({
         user_id: userId,
         player_uuid: profile.player_uuid,
-        rank_id: product.rank_id,
+        rank_id: (product.grants_rank_id || product.rank_id),
         duration_type: isLifetime ? "lifetime" : durationType === "monthly" ? "monthly" : "temporary",
         status: "active",
         expires_at: newExpiresAt,
@@ -240,7 +240,7 @@ export async function purchaseProductAction(
     await admin.from("player_ranks").upsert(
       {
         user_id: userId,
-        rank_id: product.rank_id,
+        rank_id: (product.grants_rank_id || product.rank_id),
         is_active: true,
         expires_at: newExpiresAt,
       },
@@ -249,8 +249,8 @@ export async function purchaseProductAction(
 
     if (commands.length === 0) {
       commands = isLifetime
-        ? [`lp user {uuid} parent add ${product.rank_id}`]
-        : [`lp user {uuid} parent addtemp ${product.rank_id} ${durationDays || 30}d`];
+        ? [`lp user {uuid} parent add ${(product.grants_rank_id || product.rank_id)}`]
+        : [`lp user {uuid} parent addtemp ${(product.grants_rank_id || product.rank_id)} ${durationDays || 30}d`];
     }
   }
 

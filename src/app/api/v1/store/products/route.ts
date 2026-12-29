@@ -28,7 +28,6 @@ export async function GET(request: Request) {
       .from("products")
       .select("*")
       .eq("is_active", true)
-      .order("sort_order", { ascending: true })
       .order("price_hc", { ascending: true });
 
     if (category && category !== "all") {
@@ -85,7 +84,7 @@ export async function GET(request: Request) {
     const mapped = products.map((p) => ({
       id: p.id,
       category: p.category,
-      rankId: p.rank_id ?? null,
+      rankId: p.grants_rank_id ?? p.rank_id ?? null,
       nameKa: p.name_ka || p.name || p.id,
       nameEn: p.name_en || p.name || p.id,
       nameRu: p.name_ru || p.name || p.id,

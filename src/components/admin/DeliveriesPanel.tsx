@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { PackageCheck, RefreshCw, Loader2, FileText, Clock } from "lucide-react";
+import { PackageCheck, RefreshCw, Loader2, FileText, Clock, Send } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import {
+  adminCreateManualDeliveryAction,
   adminGetDeliveryLogsAction,
   adminListDeliveriesAction,
   adminProcessExpiringRanksAction,
@@ -29,6 +30,17 @@ export default function DeliveriesPanel() {
   const [logs, setLogs] = useState<DeliveryLogRow[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [checkingRanks, setCheckingRanks] = useState(false);
+
+  // Manual Delivery form state
+  const [targetQuery, setTargetQuery] = useState("");
+  const [itemName, setItemName] = useState("");
+  const [targetServerId, setTargetServerId] = useState("hive-tech");
+  const [quantity, setQuantity] = useState("1");
+  const [durationDays, setDurationDays] = useState("");
+  const [command, setCommand] = useState("");
+  const [customMessage, setCustomMessage] = useState("");
+  const [reason, setReason] = useState("");
+  const [sendingManual, setSendingManual] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -68,12 +80,42 @@ export default function DeliveriesPanel() {
     pushToast(`Ranks processed: ${res.data.expired} expired, ${res.data.reminded} reminded.`, "success");
   };
 
+  const handleManualDelivery = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSendingManual(true);
+    const res = await adminCreateManualDeliveryAction({
+      targetQuery,
+      itemName,
+      targetServerId: targetServerId === "network" ? null : targetServerId,
+      deliveryType: command.trim() ? "command" : "entitlement",
+      commands: command.trim() ? [command.trim()] : [],
+      quantity: Math.max(1, Number(quantity) || 1),
+      durationDays: durationDays ? Number(durationDays) : null,
+      customMessage: customMessage.trim() || undefined,
+      reason: reason.trim(),
+    });
+    setSendingManual(false);
+    if (!res.ok || !res.data) {
+      pushToast(res.message || "Manual delivery failed", "error");
+      return;
+    }
+    pushToast(`Queued manual delivery for ${res.data.username}.`, "success");
+    setTargetQuery("");
+    setItemName("");
+    setQuantity("1");
+    setDurationDays("");
+    setCommand("");
+    setCustomMessage("");
+    setReason("");
+    load();
+  };
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <PackageCheck className="h-5 w-5 text-[#FFB800]" />
-          <h2 className="text-lg font-bold text-white">Purchase Deliveries</h2>
+          <h2 className="text-lg font-bold text-white">Manual & Automatic Deliveries</h2>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
@@ -93,6 +135,89 @@ export default function DeliveriesPanel() {
           </button>
         </div>
       </div>
+
+      {/* Manual Delivery Form (never deducts Hive Coins) */}
+      <form
+        onSubmit={handleManualDelivery}
+        className="rounded-xl border border-[#FFB800]/25 bg-[#0D0D0F] p-4 space-y-3"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-[#FFB800]">
+            Manual Delivery (No HC Deducted)
+          </h3>
+        </div>
+        <div className="grid gap-2.5 sm:grid-cols-4">
+          <input
+            required
+            value={targetQuery}
+            onChange={(e) => setTargetQuery(e.target.value)}
+            placeholder="Username or UUID *"
+            className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white"
+          />
+          <input
+            required
+            value={itemName}
+            onChange={(e) => setItemName(e.target.value)}
+            placeholder="Item / Rank / Key Name *"
+            className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white"
+          />
+          <select
+            value={targetServerId}
+            onChange={(e) => setTargetServerId(e.target.value)}
+            className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white"
+          >
+            <option value="hive-tech">Hive Tech (Youer 1.21.1)</option>
+            <option value="network">Network-Wide</option>
+          </select>
+          <div className="grid grid-cols-2 gap-2">
+            <input
+              type="number"
+              min={1}
+              value={quantity}
+              onChange={(e) => setQuantity(e.target.value)}
+              placeholder="Qty"
+              className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white"
+            />
+            <input
+              type="number"
+              min={1}
+              value={durationDays}
+              onChange={(e) => setDurationDays(e.target.value)}
+              placeholder="Days"
+              className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white"
+            />
+          </div>
+        </div>
+        <div className="grid gap-2.5 sm:grid-cols-3">
+          <input
+            value={command}
+            onChange={(e) => setCommand(e.target.value)}
+            placeholder="Optional command (use {uuid}, {username}, {qty})"
+            className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white"
+          />
+          <input
+            value={customMessage}
+            onChange={(e) => setCustomMessage(e.target.value)}
+            placeholder="Custom message to player (optional)"
+            className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white"
+          />
+          <input
+            required
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="Admin reason (required) *"
+            className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white"
+          />
+        </div>
+        <button
+          type="submit"
+          disabled={sendingManual}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#FFB800] px-4 py-2 text-xs font-bold text-black hover:brightness-110 disabled:opacity-50 cursor-pointer"
+        >
+          {sendingManual ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+          Queue Manual Delivery
+        </button>
+      </form>
 
       <div className="flex flex-wrap gap-2">
         <input

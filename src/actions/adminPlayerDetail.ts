@@ -2,7 +2,7 @@
 
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { requireStaffPermission } from "@/lib/auth/rbac";
-import { normalizeRole, type StaffRole } from "@/lib/auth/roles";
+import { hasPermission, normalizeRole, type StaffRole } from "@/lib/auth/roles";
 import { createNotification, type ActionResult } from "./notifications";
 
 export interface AdminPlayerDossier {
@@ -23,13 +23,34 @@ export interface AdminPlayerDossier {
     rankColor: string;
     rankExpiresAt: string | null;
   };
+  ipInfo: {
+    registrationIp: string | null;
+    lastLoginIp: string | null;
+    recentLogins: Array<{
+      id: string;
+      ipAddress: string | null;
+      source: string;
+      success: boolean;
+      createdAt: string;
+    }>;
+  } | null;
   purchases: Array<{ id: string; itemName: string; priceHC: number; status: string; createdAt: string }>;
   transactions: Array<{ id: string; amount: number; type: string; description: string; createdAt: string }>;
-  gifts: Array<{ id: string; itemName: string; itemType: string; senderName: string; createdAt: string }>;
-  punishments: Array<{ id: string; type: string; reason: string; issuedBy: string; serverScope: string; isActive: boolean; expiresAt: string | null; createdAt: string }>;
+  gifts: Array<{ id: string; itemName: string; itemType: string; senderName: string; message: string | null; createdAt: string }>;
+  punishments: Array<{
+    id: string;
+    type: string;
+    reason: string;
+    issuedBy: string;
+    revokedBy: string | null;
+    revokedAt: string | null;
+    revokeReason: string | null;
+    serverScope: string;
+    isActive: boolean;
+    expiresAt: string | null;
+    createdAt: string;
+  }>;
   deliveries: Array<{ id: string; itemName: string; status: string; lastError: string | null; createdAt: string }>;
-  tickets: Array<{ id: string; subject: string; status: string; createdAt: string }>;
-  bugReports: Array<{ id: string; title: string; status: string; category: string; createdAt: string }>;
   auditLogs: Array<{ id: string; action: string; actor: string; createdAt: string }>;
 }
 
@@ -48,6 +69,8 @@ export async function getAdminPlayerDossierAction(
 
   if (error || !profile) return { ok: false, code: "NOT_FOUND", message: "Player not found." };
 
+  const canViewIp = hasPermission(guard.role, "audit.view"); // Admin & Founder only
+
   const [
     walletRes,
     ranksRes,
@@ -56,9 +79,8 @@ export async function getAdminPlayerDossierAction(
     giftsRes,
     punishRes,
     delivRes,
-    ticketsRes,
-    bugsRes,
     auditRes,
+    loginsRes,
   ] = await Promise.all([
     admin.from("wallets").select("balance_hc").eq("user_id", userId).single(),
     admin
@@ -71,10 +93,22 @@ export async function getAdminPlayerDossierAction(
     admin.from("gifts").select("*").eq("recipient_id", userId).order("created_at", { ascending: false }).limit(20),
     admin.from("punishments").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(25),
     admin.from("purchase_deliveries").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(25),
-    admin.from("support_tickets").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(20),
-    admin.from("bug_reports").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(20),
     admin.from("audit_logs").select("*").eq("target_id", userId).order("created_at", { ascending: false }).limit(25),
+    canViewIp
+      ? admin.from("login_history").select("id, ip_address, source, success, created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(15)
+      : Promise.resolve({ data: [] }),
   ]);
+
+  if (canViewIp) {
+    await admin.from("audit_logs").insert({
+      user_id: guard.userId,
+      actor: guard.username,
+      action: "player.ip_viewed",
+      target_type: "profile",
+      target_id: userId,
+      details: { username: profile.username },
+    });
+  }
 
   let topRank = { id: "default", name: "PLAYER", color: "#A1A1AA", expiresAt: null as string | null, priority: -1 };
   for (const r of ranksRes.data || []) {
@@ -91,6 +125,14 @@ export async function getAdminPlayerDossierAction(
       };
     }
   }
+
+  const recentLogins = (loginsRes.data || []).map((l) => ({
+    id: l.id,
+    ipAddress: l.ip_address || null,
+    source: l.source || "website",
+    success: Boolean(l.success),
+    createdAt: l.created_at,
+  }));
 
   return {
     ok: true,
@@ -112,6 +154,13 @@ export async function getAdminPlayerDossierAction(
         rankColor: topRank.color,
         rankExpiresAt: topRank.expiresAt,
       },
+      ipInfo: canViewIp
+        ? {
+            registrationIp: profile.registration_ip || recentLogins[recentLogins.length - 1]?.ipAddress || null,
+            lastLoginIp: profile.last_login_ip || recentLogins[0]?.ipAddress || null,
+            recentLogins,
+          }
+        : null,
       purchases: (purchasesRes.data || []).map((p) => ({
         id: p.id,
         itemName: p.item_name || p.product_id || "Item",
@@ -131,13 +180,17 @@ export async function getAdminPlayerDossierAction(
         itemName: g.item_name,
         itemType: g.item_type,
         senderName: g.sender_name || "Hive Team",
+        message: g.message || null,
         createdAt: g.created_at,
       })),
       punishments: (punishRes.data || []).map((p) => ({
         id: p.id,
         type: p.type,
         reason: p.reason || "",
-        issuedBy: p.issued_by_name || p.issued_by || "Staff",
+        issuedBy: p.issued_by || "Staff",
+        revokedBy: p.revoked_by || null,
+        revokedAt: p.revoked_at || null,
+        revokeReason: p.revoke_reason || null,
         serverScope: p.server_scope || "global",
         isActive: Boolean(p.is_active),
         expiresAt: p.expires_at || null,
@@ -149,19 +202,6 @@ export async function getAdminPlayerDossierAction(
         status: d.status,
         lastError: d.last_error || null,
         createdAt: d.created_at,
-      })),
-      tickets: (ticketsRes.data || []).map((t) => ({
-        id: t.id,
-        subject: t.subject || "Ticket",
-        status: t.status || "open",
-        createdAt: t.created_at,
-      })),
-      bugReports: (bugsRes.data || []).map((b) => ({
-        id: b.id,
-        title: b.title,
-        status: b.status,
-        category: b.category,
-        createdAt: b.created_at,
       })),
       auditLogs: (auditRes.data || []).map((a) => ({
         id: a.id,
@@ -181,10 +221,7 @@ export async function adminResetPlayerCosmeticAction(input: {
   if (!guard.ok) return { ok: false, code: guard.code, message: guard.message };
 
   const admin = createSupabaseAdminClient();
-  const patch =
-    input.kind === "skin"
-      ? { active_skin_url: null }
-      : { active_cape_url: null };
+  const patch = input.kind === "skin" ? { active_skin_url: null } : { active_cape_url: null };
 
   const { error } = await admin.from("profiles").update(patch).eq("id", input.targetUserId);
   if (error) return { ok: false, code: "DB_ERROR", message: error.message };
@@ -257,7 +294,7 @@ export async function adminToggleSuspendPlayerAction(input: {
     messageRu: input.suspend
       ? `Ваш аккаунт приостановлен. Причина: ${input.reason || "Нарушение правил"}`
       : "Ваш аккаунт снова активен.",
-    linkUrl: "/dashboard?tab=punishments",
+    linkUrl: "/dashboard?tab=notifications",
     createdBy: guard.userId,
     createdByName: guard.username,
   });
@@ -267,9 +304,12 @@ export async function adminToggleSuspendPlayerAction(input: {
 
 export async function adminSendGiftAction(input: {
   targetUserId: string;
-  itemType: "rank" | "coins" | "product" | "cosmetic";
+  itemType: "rank" | "coins" | "product" | "cosmetic" | "key" | "item";
+  itemId?: string | null;
   itemName: string;
   amount: number;
+  durationDays?: number | null;
+  targetServerId?: string | null;
   message?: string;
 }): Promise<ActionResult> {
   const guard = await requireStaffPermission("store.manage");
@@ -283,24 +323,99 @@ export async function adminSendGiftAction(input: {
     .single();
   if (!target) return { ok: false, code: "NOT_FOUND" };
 
+  const mappedGiftType = ["rank", "coins", "product", "cosmetic"].includes(input.itemType)
+    ? input.itemType
+    : "product";
+
+  const qty = Math.max(1, Number(input.amount || 1));
   await admin.from("gifts").insert({
     sender_id: guard.userId,
     sender_name: guard.username,
     recipient_id: target.id,
     recipient_uuid: target.player_uuid,
-    item_type: input.itemType,
+    item_type: mappedGiftType,
+    item_id: input.itemId || null,
     item_name: input.itemName,
-    amount: Math.max(1, input.amount || 1),
+    amount: qty,
     message: input.message?.trim() || null,
   });
 
-  if (input.itemType === "coins" && input.amount > 0) {
-    await admin.rpc("admin_adjust_wallet", {
-      p_user_id: target.id,
-      p_amount_hc: input.amount,
-      p_reason: `Gift from ${guard.username}: ${input.itemName}`,
+  // Coins gift: credit wallet directly
+  if (input.itemType === "coins" && qty > 0) {
+    const { data: w } = await admin.from("wallets").select("balance_hc").eq("user_id", target.id).single();
+    const nextBal = Number(w?.balance_hc ?? 0) + qty;
+    await admin.from("wallets").upsert({ user_id: target.id, balance_hc: nextBal, updated_at: new Date().toISOString() });
+    await admin.from("wallet_transactions").insert({
+      user_id: target.id,
+      amount_hc: qty,
+      type: "gift",
+      description: `Gift from ${guard.username}: ${input.itemName}`,
     });
   }
+
+  // Rank gift: activate or extend rank subscription
+  if (input.itemType === "rank" && input.itemId) {
+    const isLifetime = !input.durationDays;
+    const expiresAt = isLifetime ? null : new Date(Date.now() + (input.durationDays || 30) * 86_400_000).toISOString();
+    await admin.from("player_ranks").upsert(
+      {
+        user_id: target.id,
+        player_uuid: target.player_uuid,
+        rank_id: input.itemId,
+        is_active: true,
+        granted_by: guard.username,
+        expires_at: expiresAt,
+      },
+      { onConflict: "user_id,rank_id" }
+    );
+    await admin.from("purchase_deliveries").insert({
+      idempotency_key: `gift:${target.id}:${Date.now()}`,
+      user_id: target.id,
+      player_uuid: target.player_uuid,
+      username: target.username,
+      item_name: `${input.itemName} (Gift)`,
+      target_server_id: input.targetServerId || null,
+      delivery_type: "command",
+      commands: [
+        isLifetime
+          ? `lp user ${target.player_uuid} parent add ${input.itemId}`
+          : `lp user ${target.player_uuid} parent addtemp ${input.itemId} ${input.durationDays}d`,
+      ],
+      status: "pending",
+    });
+  }
+
+  // Non-coin, non-rank rewards queue for in-game delivery
+  if (!["coins", "rank"].includes(input.itemType)) {
+    await admin.from("purchase_deliveries").insert({
+      idempotency_key: `gift:${target.id}:${Date.now()}`,
+      user_id: target.id,
+      player_uuid: target.player_uuid,
+      username: target.username,
+      product_id: input.itemId || null,
+      item_name: qty > 1 ? `${input.itemName} x${qty}` : input.itemName,
+      target_server_id: input.targetServerId || null,
+      delivery_type: "entitlement",
+      commands: [],
+      status: "pending",
+    });
+  }
+
+  await admin.from("audit_logs").insert({
+    user_id: guard.userId,
+    actor: guard.username,
+    action: "player.gifted",
+    target_type: "profile",
+    target_id: target.id,
+    details: {
+      itemType: input.itemType,
+      itemName: input.itemName,
+      amount: qty,
+      durationDays: input.durationDays || null,
+      targetServerId: input.targetServerId || "network",
+      message: input.message || null,
+    },
+  });
 
   await createNotification({
     userIds: [target.id],
@@ -309,9 +424,9 @@ export async function adminSendGiftAction(input: {
     titleKa: "თქვენ მიიღეთ საჩუქარი!",
     titleEn: "You Received a Gift!",
     titleRu: "Вы получили подарок!",
-    messageKa: `${guard.username}-მა გაჩუქათ ${input.itemName}${input.message ? ` — "${input.message}"` : ""}.`,
-    messageEn: `${guard.username} gifted you ${input.itemName}${input.message ? ` — "${input.message}"` : ""}.`,
-    messageRu: `${guard.username} подарил вам ${input.itemName}${input.message ? ` — "${input.message}"` : ""}.`,
+    messageKa: `${guard.username}-მა გაჩუქათ ${input.itemName}${qty > 1 ? ` x${qty}` : ""}${input.message ? ` — "${input.message}"` : ""}.`,
+    messageEn: `${guard.username} gifted you ${input.itemName}${qty > 1 ? ` x${qty}` : ""}${input.message ? ` — "${input.message}"` : ""}.`,
+    messageRu: `${guard.username} подарил вам ${input.itemName}${qty > 1 ? ` x${qty}` : ""}${input.message ? ` — "${input.message}"` : ""}.`,
     linkUrl: "/dashboard?tab=notifications",
     createdBy: guard.userId,
     createdByName: guard.username,

@@ -67,7 +67,7 @@ export default function HomePage() {
 
             <div className="flex flex-wrap items-center gap-3">
               <a
-                href="#how-to-play"
+                href="/how-to-play"
                 className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#FFB800] to-[#FF8A00] px-6 py-3.5 text-sm font-bold text-black gold-glow hover:brightness-110"
               >
                 <Play className="h-4 w-4 fill-black" />
@@ -81,7 +81,7 @@ export default function HomePage() {
                 {t.hero.downloadLauncher}
               </button>
               <a
-                href="#how-to-play"
+                href="/how-to-play"
                 className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-[#18181B]/90 px-5 py-3.5 text-sm font-semibold text-white hover:border-[#FFB800]/50"
               >
                 <BookOpen className="h-4 w-4" />
@@ -208,43 +208,6 @@ export default function HomePage() {
       </section>
 
       {/* How to Play */}
-      <section id="how-to-play" className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-        <div className="rounded-3xl border border-[#FFB800]/20 bg-[#18181B] p-8 sm:p-12">
-          <div className="mb-10 flex flex-col items-center justify-between gap-6 md:flex-row">
-            <div className="text-center md:text-left">
-              <p className="text-xs font-bold tracking-widest text-[#FFB800] uppercase">{t.howToPlay.eyebrow}</p>
-              <h2 className="mt-2 text-3xl font-bold text-white">{t.howToPlay.title}</h2>
-            </div>
-            <Image
-              src="/images/bee-mining.png"
-              alt="Hive Bee Mining"
-              width={210}
-              height={168}
-              className="h-32 w-auto object-contain drop-shadow-[0_10px_24px_rgba(255,184,0,0.28)]"
-            />
-          </div>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {[t.howToPlay.step1, t.howToPlay.step2, t.howToPlay.step3, t.howToPlay.step4].map((st, idx) => (
-              <div key={idx} className="rounded-2xl border border-white/10 bg-[#0D0D0F] p-5">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#FFB800] text-sm font-bold text-black">
-                  {idx + 1}
-                </span>
-                <h3 className="mt-4 font-bold text-white">{st.title}</h3>
-                <p className="mt-1.5 text-xs text-zinc-400 leading-relaxed">{st.desc}</p>
-              </div>
-            ))}
-          </div>
-          <div className="mt-8 flex justify-center">
-            <button
-              onClick={() => pushToast(`HiveModdedMC-Launcher.exe (${SITE_CONFIG.launcherVersion})`, "info")}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#FFB800] to-[#FF8A00] px-7 py-3.5 text-sm font-bold text-black hover:brightness-110 cursor-pointer"
-            >
-              <Download className="h-4 w-4" />
-              {t.howToPlay.downloadBtn}
-            </button>
-          </div>
-        </div>
-      </section>
 
       {/* Latest News */}
       <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">

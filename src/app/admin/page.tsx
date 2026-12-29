@@ -45,6 +45,7 @@ import {
   listPunishmentsAction,
   listSupportTicketsAction,
   revokePunishmentAction,
+  deleteProductAction,
   toggleProductActiveAction,
   updatePlayerRankAction,
   updatePlayerRoleAction,
@@ -53,22 +54,19 @@ import {
   upsertProductAction,
   type AdminPlayerRow,
 } from "@/actions/admin";
-import { PackageCheck, Bell, Bug } from "lucide-react";
+import { PackageCheck, Bell } from "lucide-react";
 import DeliveriesPanel from "@/components/admin/DeliveriesPanel";
 import AdminNotificationsPanel from "@/components/admin/AdminNotificationsPanel";
-import AdminBugReportsPanel from "@/components/admin/AdminBugReportsPanel";
 
 type AdminTab =
   | "overview"
   | "players"
   | "roles"
-  | "support"
   | "servers"
   | "store"
   | "news"
   | "deliveries"
   | "notifications"
-  | "bugs"
   | "audit";
 
 export default function AdminDashboardPage() {
@@ -266,12 +264,10 @@ export default function AdminDashboardPage() {
     { key: "overview", label: t.admin.tabs.overview, icon: LayoutDashboard, perm: "dashboard.access" },
     { key: "players", label: t.admin.tabs.players, icon: Users, perm: "players.view" },
     { key: "roles", label: t.admin.tabs.roles, icon: KeyRound, perm: "dashboard.access" },
-    { key: "support", label: t.admin.tabs.support, icon: LifeBuoy, perm: "support.manage" },
     { key: "servers", label: t.admin.tabs.servers, icon: Server, perm: "servers.manage" },
     { key: "store", label: t.admin.tabs.store, icon: ShoppingBag, perm: "store.manage" },
     { key: "deliveries", label: "Deliveries", icon: PackageCheck, perm: "store.manage" },
     { key: "notifications", label: "Notifications", icon: Bell, perm: "news.manage" },
-    { key: "bugs", label: "Bug Reports", icon: Bug, perm: "support.manage" },
     { key: "news", label: t.admin.tabs.news, icon: Newspaper, perm: "news.manage" },
     { key: "audit", label: t.admin.tabs.audit, icon: ScrollText, perm: "audit.view" },
   ];
@@ -602,54 +598,6 @@ export default function AdminDashboardPage() {
             )}
 
             {/* PUNISHMENTS */}
-            {tab === "support" && (
-              <div className="space-y-3">
-                {tickets.length === 0 ? (
-                  <p className="py-8 text-center text-sm text-zinc-500">{t.admin.support.empty}</p>
-                ) : (
-                  tickets.map((tk) => (
-                    <div key={tk.id} className="rounded-xl border border-white/10 bg-[#0D0D0F] p-4 space-y-2">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="font-bold text-white text-sm">
-                          {tk.subject} <span className="text-xs font-normal text-zinc-400">— {tk.username}</span>
-                        </div>
-                        <span className="rounded bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold uppercase text-sky-400">
-                          {tk.status}
-                        </span>
-                      </div>
-                      <p className="text-xs text-zinc-300">{tk.message}</p>
-                      <div className="flex flex-wrap gap-2 pt-2">
-                        <input
-                          type="text"
-                          value={ticketReplies[tk.id] ?? tk.staffResponse ?? ""}
-                          onChange={(e) => setTicketReplies({ ...ticketReplies, [tk.id]: e.target.value })}
-                          placeholder={t.admin.support.reply}
-                          className="min-w-[200px] flex-1 rounded-lg border border-white/10 bg-[#18181B] px-3 py-1.5 text-xs text-white"
-                        />
-                        <button
-                          onClick={async () => {
-                            const res = await updateSupportTicketAction({
-                              ticketId: tk.id,
-                              status: "resolved",
-                              staffResponse: ticketReplies[tk.id] ?? tk.staffResponse ?? "",
-                            });
-                            if (res.ok) {
-                              pushToast("Ticket resolved", "success");
-                              void loadTab("support");
-                            }
-                          }}
-                          className="rounded-lg bg-[#22C55E] px-3 py-1.5 text-xs font-bold text-black cursor-pointer"
-                        >
-                          {t.admin.support.resolved}
-                        </button>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            )}
-
-            {/* SERVERS */}
             {tab === "servers" && (
               <div className="space-y-3">
                 {servers.map((s) => (
@@ -778,6 +726,22 @@ export default function AdminDashboardPage() {
                       >
                         {prod.isActive ? t.admin.store.active : t.admin.store.disabled}
                       </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!confirm(`Delete product "${prod.nameEn || prod.nameKa}"? Purchase history will be preserved.`)) return;
+                          const res = await deleteProductAction(prod.id);
+                          if (res.ok) {
+                            pushToast("Product deleted", "success");
+                            void loadTab("store");
+                          } else {
+                            pushToast(res.message || "Delete failed", "error");
+                          }
+                        }}
+                        className="ml-2 rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1 text-[11px] font-bold text-rose-400 hover:bg-rose-500/20 cursor-pointer"
+                      >
+                        Delete
+                      </button>
                     </div>
                   ))}
                 </div>
@@ -878,8 +842,7 @@ export default function AdminDashboardPage() {
             {/* AUDIT LOGS */}
             {tab === "deliveries" && <DeliveriesPanel />}
             {tab === "notifications" && <AdminNotificationsPanel />}
-            {tab === "bugs" && <AdminBugReportsPanel />}
-            {tab === "audit" && (
+                        {tab === "audit" && (
               <div className="space-y-2 max-h-[560px] overflow-y-auto">
                 {auditLogs.map((log) => (
                   <div key={log.id} className="rounded-xl border border-white/10 bg-[#0D0D0F] p-3 text-xs">
