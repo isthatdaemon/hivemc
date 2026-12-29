@@ -26,7 +26,7 @@ export async function getChristmasEventEnabled(): Promise<boolean> {
 }
 
 export async function setChristmasEventAction(
-  enabled: boolean
+  enabled: boolean,
 ): Promise<{ ok: boolean; enabled?: boolean; error?: string }> {
   if (!isSupabaseConfigured()) {
     return { ok: false, error: "Supabase is not configured." };
@@ -34,11 +34,18 @@ export async function setChristmasEventAction(
 
   try {
     const supabase = await createSupabaseServerClient();
+
+    if (!supabase) {
+      return {
+        ok: false,
+        error: "Failed to initialize Supabase client.",
+      };
+    }
+
     const {
       data: { user },
       error: authErr,
     } = await supabase.auth.getUser();
-
     if (authErr || !user) {
       return { ok: false, error: "Authentication required." };
     }
@@ -56,7 +63,10 @@ export async function setChristmasEventAction(
 
     const role = normalizeRole(profile.role);
     if (!hasPermission(role, "servers.manage")) {
-      return { ok: false, error: "Only Admins and Founders can toggle the Christmas Event." };
+      return {
+        ok: false,
+        error: "Only Admins and Founders can toggle the Christmas Event.",
+      };
     }
 
     const nextState = Boolean(enabled);
@@ -67,7 +77,7 @@ export async function setChristmasEventAction(
         updated_at: new Date().toISOString(),
         updated_by: profile.id,
       },
-      { onConflict: "key" }
+      { onConflict: "key" },
     );
 
     if (upsertErr) {
@@ -80,7 +90,9 @@ export async function setChristmasEventAction(
         actor_id: profile.id,
         actor_username: profile.username,
         actor_role: role,
-        action: nextState ? "christmas_event.enable" : "christmas_event.disable",
+        action: nextState
+          ? "christmas_event.enable"
+          : "christmas_event.disable",
         target_type: "site_settings",
         target_id: "christmas_event",
         details: { enabled: nextState },
@@ -99,7 +111,10 @@ export async function setChristmasEventAction(
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to update Christmas Event setting.",
+      error:
+        err instanceof Error
+          ? err.message
+          : "Failed to update Christmas Event setting.",
     };
   }
 }
