@@ -211,9 +211,6 @@ export default function AdminDashboardPage() {
           ]);
           if (pRes.ok && pRes.data) setPlayers(pRes.data);
           if (rRes.ok && rRes.data) setRanks(rRes.data);
-        } else if (activeTab === "support" && can("support.manage")) {
-          const res = await listSupportTicketsAction();
-          if (res.ok && res.data) setTickets(res.data);
         } else if (activeTab === "servers" && can("servers.manage")) {
           const res = await listAdminServersAction();
           if (res.ok && res.data) setServers(res.data);
