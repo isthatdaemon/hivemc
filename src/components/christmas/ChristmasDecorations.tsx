@@ -25,36 +25,6 @@ export function FestiveSantaHat({ className }: { className?: string }) {
   );
 }
 
-/** Custom Hive Modded MC festive snowy garland with honeycomb baubles & bee charm */
-export function FestiveGarland({ className = "" }: { className?: string }) {
-  const { christmasEnabled } = useChristmas();
-  if (!christmasEnabled) return null;
-  return (
-    <img
-      src="/images/christmas/garland.png"
-      alt=""
-      aria-hidden="true"
-      draggable={false}
-      className={`pointer-events-none select-none object-contain drop-shadow-[0_10px_22px_rgba(0,0,0,0.55)] ${className}`}
-    />
-  );
-}
-
-/** Custom Hive Modded MC festive evergreen wreath with honeycomb crest */
-export function FestiveWreath({ className = "" }: { className?: string }) {
-  const { christmasEnabled } = useChristmas();
-  if (!christmasEnabled) return null;
-  return (
-    <img
-      src="/images/christmas/wreath.png"
-      alt=""
-      aria-hidden="true"
-      draggable={false}
-      className={`pointer-events-none select-none object-contain drop-shadow-[0_10px_26px_rgba(0,0,0,0.5)] ${className}`}
-    />
-  );
-}
-
 /** Custom Hive Modded MC stacked snow-capped gift boxes with holly berries */
 export function FestiveGifts({ className = "" }: { className?: string }) {
   const { christmasEnabled } = useChristmas();
@@ -70,7 +40,7 @@ export function FestiveGifts({ className = "" }: { className?: string }) {
   );
 }
 
-/** Subtle bottom-left stacked Minecraft/Hive gifts accent across the website (desktop only) */
+/** Subtle bottom-left stacked gifts accent across the website (desktop only) */
 export default function ChristmasDecorations() {
   const { christmasEnabled } = useChristmas();
   if (!christmasEnabled) return null;

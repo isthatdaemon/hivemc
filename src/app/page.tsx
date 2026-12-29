@@ -7,7 +7,7 @@ import { motion } from "framer-motion";
 import { Play, Shield, Cpu, Users, RefreshCw, Sparkles, Headphones, Download, ArrowRight, Server, Newspaper } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { useChristmas } from "@/context/ChristmasContext";
-import { FestiveGarland, FestiveWreath, FestiveGifts } from "@/components/christmas/ChristmasDecorations";
+import { FestiveGifts } from "@/components/christmas/ChristmasDecorations";
 import { SITE_CONFIG } from "@/data/mockData";
 
 interface LiveServer {
@@ -197,11 +197,6 @@ export default function HomePage() {
           <div className="absolute inset-0 bg-gradient-to-t from-[#0D0D0F] via-[#0D0D0F]/70 to-[#0D0D0F]/45" />
         </div>
 
-        {christmasEnabled && (
-          <div className="pointer-events-none absolute inset-x-0 -top-2 z-10 flex justify-center overflow-hidden">
-            <FestiveGarland className="w-[460px] sm:w-[680px] lg:w-[820px] max-w-none opacity-95" />
-          </div>
-        )}
         <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:py-24">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -260,9 +255,6 @@ export default function HomePage() {
               className="relative"
             >
               <div className="pointer-events-none absolute inset-4 rounded-full bg-[#FFB800]/20 blur-3xl" />
-              {christmasEnabled && (
-                <FestiveWreath className="pointer-events-none absolute -inset-6 sm:-inset-8 h-[calc(100%+3rem)] w-[calc(100%+3rem)] opacity-95" />
-              )}
               <Image
                 src="/images/bee-hero.png"
                 alt="Hive Modded MC Mascot"
