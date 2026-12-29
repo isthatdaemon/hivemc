@@ -49,42 +49,6 @@ type DashTab =
   | "balance"
   | "purchases";
 
-const TAB_LABELS = {
-  ka: {
-    overview: "მიმოხილვა",
-    skins: "სკინები",
-    capes: "მოსასხამები",
-    settings: "პარამეტრები",
-    security: "უსაფრთხოება",
-    balance: "Hive Coins",
-    purchases: "შესყიდვები",
-    logout: "გამოსვლა",
-    active: "აქტიური",
-  },
-  en: {
-    overview: "Overview",
-    skins: "Skins",
-    capes: "Capes",
-    settings: "Settings",
-    security: "Security",
-    balance: "Hive Coins",
-    purchases: "Purchases",
-    logout: "Logout",
-    active: "Active",
-  },
-  ru: {
-    overview: "Обзор",
-    skins: "Скины",
-    capes: "Плащи",
-    settings: "Настройки",
-    security: "Безопасность",
-    balance: "Hive Coins",
-    purchases: "Покупки",
-    logout: "Выйти",
-    active: "Active",
-  },
-} as const;
-
 interface CustomCapeItem {
   id: string;
   name: string;
@@ -107,12 +71,11 @@ export default function DashboardPage() {
     logoutMock,
     pushToast,
   } = useApp();
-  const labels = TAB_LABELS[locale] || TAB_LABELS.en;
+  const d = t.dashboard;
 
   const [tab, setTab] = useState<DashTab>("overview");
   const [copiedUuid, setCopiedUuid] = useState(false);
 
-  // Skin customization state (default skin = Photo 1: /images/default-skin.png)
   const [skinModel, setSkinModel] = useState<SkinModel>(user?.activeSkinModel || "classic");
   const [skinHistory, setSkinHistory] = useState<
     { id: string; name: string; url: string; model: SkinModel; date: string }[]
@@ -120,12 +83,18 @@ export default function DashboardPage() {
   const [isSavingSkin, setIsSavingSkin] = useState(false);
   const skinInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Open custom cape management (all players can upload, preview, equip, remove)
   const [customCapes, setCustomCapes] = useState<CustomCapeItem[]>([]);
   const [isSavingCape, setIsSavingCape] = useState(false);
   const capeInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Hydrate saved skins, capes, and model from Supabase whenever user refreshes/logs in
+  const [newNick, setNewNick] = useState("");
+  const [nickStatus, setNickStatus] = useState<string | null>(null);
+
+  const [newPassword, setNewPassword] = useState("");
+  const [emailAlerts, setEmailAlerts] = useState(true);
+  const [securityAlerts, setSecurityAlerts] = useState(true);
+  const [visibility, setVisibility] = useState<"public" | "friends" | "private">("public");
+
   useEffect(() => {
     if (!user) {
       setSkinHistory([]);
@@ -145,17 +114,7 @@ export default function DashboardPage() {
     }
   }, [user]);
 
-  // Nickname management state
-  const [newNick, setNewNick] = useState("");
-  const [nickStatus, setNickStatus] = useState<string | null>(null);
-
-  // Security & preferences state
-  const [newPassword, setNewPassword] = useState("");
-  const [emailAlerts, setEmailAlerts] = useState(true);
-  const [securityAlerts, setSecurityAlerts] = useState(true);
-  const [visibility, setVisibility] = useState<"public" | "friends" | "private">("public");
-
-  const playerUuid = user?.playerUuid || "Not assigned yet";
+  const playerUuid = user?.playerUuid || d.overview.uuidUnassigned;
   const nextNickDate = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
 
   if (!user) {
@@ -164,14 +123,8 @@ export default function DashboardPage() {
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-[#FFB800]/30 bg-[#18181B] text-[#FFB800]">
           <Lock className="h-7 w-7" />
         </div>
-        <h1 className="text-2xl font-extrabold text-white">{t.nav.myProfile}</h1>
-        <p className="text-sm text-zinc-400">
-          {locale === "ka"
-            ? "პირად კაბინეტში შესასვლელად გაიარეთ ავტორიზაცია."
-            : locale === "ru"
-              ? "Войдите в аккаунт для доступа к личному кабинету."
-              : "Sign in to access your player dashboard."}
-        </p>
+        <h1 className="text-2xl font-extrabold text-white">{d.title}</h1>
+        <p className="text-sm text-zinc-400">{d.signInPrompt}</p>
         <button
           onClick={() => setAuthModal("login")}
           className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#FFB800] to-[#FF8A00] px-7 py-3 text-sm font-bold text-black hover:brightness-110 cursor-pointer"
@@ -186,18 +139,18 @@ export default function DashboardPage() {
   const copyUuid = () => {
     navigator.clipboard?.writeText(playerUuid);
     setCopiedUuid(true);
-    pushToast("UUID copied!", "info");
+    pushToast(d.overview.uuidCopied, "info");
     setTimeout(() => setCopiedUuid(false), 1800);
   };
 
   const handleSkinFile = async (file?: File) => {
     if (!file) return;
     if (file.type !== "image/png") {
-      pushToast("Only PNG files are supported (64×64 or 64×32).", "error");
+      pushToast(d.skins.errPng, "error");
       return;
     }
     if (file.size > 1024 * 1024) {
-      pushToast("Skin file must be under 1 MB.", "error");
+      pushToast(d.skins.errSize, "error");
       return;
     }
     setIsSavingSkin(true);
@@ -208,16 +161,22 @@ export default function DashboardPage() {
       fd.append("name", file.name.replace(/\.png$/i, "").slice(0, 24));
       const res = await uploadSkinAction(fd);
       if (!res.ok || !res.data) {
-        pushToast(res.message || "Failed to save skin to Supabase.", "error");
+        pushToast(res.message || d.skins.errSave, "error");
         return;
       }
       setActiveSkinUrl(res.data.url);
       setSkinHistory((prev) => [
-        { id: res.data!.id, name: res.data!.name, url: res.data!.url, model: res.data!.model, date: res.data!.date },
+        {
+          id: res.data!.id,
+          name: res.data!.name,
+          url: res.data!.url,
+          model: res.data!.model,
+          date: res.data!.date,
+        },
         ...prev,
       ]);
       await refreshUser();
-      pushToast("Skin & avatar permanently saved!", "success");
+      pushToast(d.skins.toastSaved, "success");
     } finally {
       setIsSavingSkin(false);
     }
@@ -226,11 +185,11 @@ export default function DashboardPage() {
   const handleCapeFile = async (file?: File) => {
     if (!file) return;
     if (file.type !== "image/png") {
-      pushToast("Only PNG files are supported for capes (64×32).", "error");
+      pushToast(d.capes.errPng, "error");
       return;
     }
     if (file.size > 1024 * 1024) {
-      pushToast("Cape file must be under 1 MB.", "error");
+      pushToast(d.capes.errSize, "error");
       return;
     }
     setIsSavingCape(true);
@@ -240,7 +199,7 @@ export default function DashboardPage() {
       fd.append("name", file.name.replace(/\.png$/i, "").slice(0, 24));
       const res = await uploadCustomCapeAction(fd);
       if (!res.ok || !res.data) {
-        pushToast(res.message || "Failed to save custom cape to Supabase.", "error");
+        pushToast(res.message || d.capes.errSave, "error");
         return;
       }
       setCustomCapes((prev) => [
@@ -249,7 +208,7 @@ export default function DashboardPage() {
       ]);
       setActiveCapeUrl(res.data.url);
       await refreshUser();
-      pushToast("Custom cape permanently saved and equipped!", "success");
+      pushToast(d.capes.toastSaved, "success");
     } finally {
       setIsSavingCape(false);
     }
@@ -258,14 +217,10 @@ export default function DashboardPage() {
   const checkNick = () => {
     const res = validateMinecraftNickname(newNick);
     if (!res.valid) {
-      setNickStatus(
-        res.code === "RESERVED"
-          ? "Reserved nickname — choose another."
-          : "Must be 3–16 English letters, numbers, or underscores."
-      );
+      setNickStatus(res.code === "RESERVED" ? d.settings.nickReserved : d.settings.nickInvalid);
       return;
     }
-    setNickStatus(`"${res.normalized}" is valid! Available via Supabase RPC.`);
+    setNickStatus(`${res.normalized} — ${d.settings.nickValid}`);
   };
 
   const pwStrength = evaluatePasswordStrength(newPassword);
@@ -275,19 +230,18 @@ export default function DashboardPage() {
     label: string;
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
-    { id: "overview", label: labels.overview, icon: LayoutDashboard },
-    { id: "skins", label: labels.skins, icon: Palette },
-    { id: "capes", label: labels.capes, icon: Wind },
-    { id: "settings", label: labels.settings, icon: Settings },
-    { id: "security", label: labels.security, icon: Shield },
-    { id: "balance", label: labels.balance, icon: Coins },
-    { id: "purchases", label: labels.purchases, icon: History },
+    { id: "overview", label: d.tabs.overview, icon: LayoutDashboard },
+    { id: "skins", label: d.tabs.skins, icon: Palette },
+    { id: "capes", label: d.tabs.capes, icon: Wind },
+    { id: "settings", label: d.tabs.settings, icon: Settings },
+    { id: "security", label: d.tabs.security, icon: Shield },
+    { id: "balance", label: d.tabs.balance, icon: Coins },
+    { id: "purchases", label: d.tabs.purchases, icon: History },
   ];
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
       <div className="grid gap-6 lg:grid-cols-12">
-        {/* Desktop Sidebar & Mobile Nav */}
         <aside className="lg:col-span-3">
           <div className="rounded-2xl border border-white/10 bg-[#18181B] p-4 space-y-4">
             <div className="flex items-center gap-3 border-b border-white/10 pb-4">
@@ -335,15 +289,13 @@ export default function DashboardPage() {
                 className="flex items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-semibold text-red-400 hover:bg-red-500/10 cursor-pointer lg:mt-2 lg:border-t lg:border-white/10 lg:pt-3"
               >
                 <LogOut className="h-4 w-4 shrink-0" />
-                {labels.logout}
+                {d.logout}
               </button>
             </nav>
           </div>
         </aside>
 
-        {/* Main Content Area */}
         <div className="lg:col-span-9 space-y-6">
-          {/* OVERVIEW (NO 3D VIEWER — clean avatar + stats card) */}
           {tab === "overview" && (
             <div className="rounded-2xl border border-white/10 bg-[#18181B] p-6 sm:p-8 space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-4">
@@ -364,14 +316,14 @@ export default function DashboardPage() {
                   </div>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#22C55E]/15 px-3 py-1 text-xs font-bold text-[#22C55E]">
-                  <CheckCircle2 className="h-3.5 w-3.5" /> {labels.active}
+                  <CheckCircle2 className="h-3.5 w-3.5" /> {d.overview.statusActive}
                 </span>
               </div>
 
               <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#0D0D0F] px-4 py-3">
                 <div className="min-w-0">
                   <p className="text-[11px] uppercase tracking-wider text-zinc-500">
-                    Permanent Player UUID
+                    {d.overview.uuidLabel}
                   </p>
                   <p className="truncate font-mono text-xs text-zinc-200">{playerUuid}</p>
                 </div>
@@ -389,37 +341,40 @@ export default function DashboardPage() {
 
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <div className="rounded-xl border border-white/10 bg-[#0D0D0F] p-4">
-                  <p className="text-[11px] text-zinc-500">Hive Coins</p>
+                  <p className="text-[11px] text-zinc-500">{d.tabs.balance}</p>
                   <p className="mt-1 text-xl font-extrabold text-[#FFB800]">
                     {user.hiveCoins.toLocaleString()} HC
                   </p>
                 </div>
                 <div className="rounded-xl border border-white/10 bg-[#0D0D0F] p-4">
-                  <p className="text-[11px] text-zinc-500">Rank</p>
+                  <p className="text-[11px] text-zinc-500">{d.rank}</p>
                   <p className="mt-1 text-xl font-extrabold" style={{ color: user.rankColor }}>
                     {user.rank}
                   </p>
                 </div>
                 <div className="rounded-xl border border-white/10 bg-[#0D0D0F] p-4">
-                  <p className="text-[11px] text-zinc-500">Playtime</p>
-                  <p className="mt-1 text-xl font-extrabold text-white">{user.playtimeHours}h</p>
+                  <p className="text-[11px] text-zinc-500">{d.playtime}</p>
+                  <p className="mt-1 text-xl font-extrabold text-white">
+                    {user.playtimeHours}
+                    {d.hours}
+                  </p>
                 </div>
                 <div className="rounded-xl border border-white/10 bg-[#0D0D0F] p-4">
-                  <p className="text-[11px] text-zinc-500">Registered</p>
+                  <p className="text-[11px] text-zinc-500">{d.registered}</p>
                   <p className="mt-1 text-sm font-bold text-zinc-200">{user.registeredAt}</p>
                 </div>
                 <div className="rounded-xl border border-white/10 bg-[#0D0D0F] p-4">
-                  <p className="text-[11px] text-zinc-500">Last Login</p>
-                  <p className="mt-1 text-sm font-bold text-zinc-200">Just now</p>
+                  <p className="text-[11px] text-zinc-500">{d.overview.lastLogin}</p>
+                  <p className="mt-1 text-sm font-bold text-zinc-200">{d.overview.justNow}</p>
                 </div>
                 <div className="rounded-xl border border-white/10 bg-[#0D0D0F] p-4">
-                  <p className="text-[11px] text-zinc-500">Email</p>
+                  <p className="text-[11px] text-zinc-500">{d.overview.email}</p>
                   <p
                     className={`mt-1 text-sm font-bold ${
                       user.emailVerified ? "text-[#22C55E]" : "text-amber-400"
                     }`}
                   >
-                    {user.emailVerified ? "Verified" : "Unverified"}
+                    {user.emailVerified ? d.overview.verified : d.overview.unverified}
                   </p>
                 </div>
               </div>
@@ -430,26 +385,25 @@ export default function DashboardPage() {
                   className="inline-flex items-center gap-2 rounded-xl bg-[#FFB800] px-4 py-2.5 text-xs font-bold text-black hover:brightness-110 cursor-pointer"
                 >
                   <Palette className="h-3.5 w-3.5" />
-                  Customize Skin
+                  {d.overview.customizeSkin}
                 </button>
                 <button
                   onClick={() => setTab("capes")}
                   className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-4 py-2.5 text-xs font-bold text-white hover:border-[#FFB800]/50 cursor-pointer"
                 >
                   <Wind className="h-3.5 w-3.5" />
-                  Manage Capes
+                  {d.overview.manageCapes}
                 </button>
                 <Link
                   href="/store"
                   className="inline-flex items-center gap-2 rounded-xl border border-[#FFB800]/35 px-4 py-2.5 text-xs font-bold text-[#FFB800] hover:bg-[#FFB800]/10"
                 >
-                  Open Store →
+                  {d.overview.openStore}
                 </Link>
               </div>
             </div>
           )}
 
-          {/* SKINS (3D VIEWER) */}
           {tab === "skins" && (
             <div className="grid gap-6 md:grid-cols-12">
               <div className="md:col-span-5">
@@ -463,11 +417,8 @@ export default function DashboardPage() {
               </div>
               <div className="md:col-span-7 space-y-4">
                 <div className="rounded-2xl border border-white/10 bg-[#18181B] p-6 space-y-4">
-                  <h2 className="text-xl font-extrabold text-white">{labels.skins}</h2>
-                  <p className="text-xs text-zinc-400">
-                    PNG only · 64×64 modern or 64×32 legacy · max 1 MB. Updating your skin
-                    automatically updates your player avatar everywhere.
-                  </p>
+                  <h2 className="text-xl font-extrabold text-white">{d.tabs.skins}</h2>
+                  <p className="text-xs text-zinc-400">{d.skins.hint}</p>
 
                   <div
                     onDragOver={(e) => e.preventDefault()}
@@ -478,9 +429,15 @@ export default function DashboardPage() {
                     onClick={() => skinInputRef.current?.click()}
                     className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#FFB800]/35 bg-[#0D0D0F] p-8 text-center hover:border-[#FFB800]"
                   >
-                    {isSavingSkin ? <Loader2 className="h-8 w-8 animate-spin text-[#FFB800]" /> : <Upload className="h-8 w-8 text-[#FFB800]" />}
-                    <p className="text-sm font-bold text-white">{isSavingSkin ? "Saving skin to Supabase..." : "Drop Minecraft Skin PNG here"}</p>
-                    <p className="text-xs text-zinc-500">or click to browse</p>
+                    {isSavingSkin ? (
+                      <Loader2 className="h-8 w-8 animate-spin text-[#FFB800]" />
+                    ) : (
+                      <Upload className="h-8 w-8 text-[#FFB800]" />
+                    )}
+                    <p className="text-sm font-bold text-white">
+                      {isSavingSkin ? d.skins.saving : d.skins.dropTitle}
+                    </p>
+                    <p className="text-xs text-zinc-500">{d.skins.dropSub}</p>
                     <input
                       ref={skinInputRef}
                       type="file"
@@ -495,13 +452,13 @@ export default function DashboardPage() {
                       <button
                         key={m}
                         onClick={() => setSkinModel(m)}
-                        className={`rounded-lg px-3.5 py-2 text-xs font-bold capitalize cursor-pointer ${
+                        className={`rounded-lg px-3.5 py-2 text-xs font-bold cursor-pointer ${
                           skinModel === m
                             ? "bg-[#FFB800] text-black"
                             : "border border-white/10 text-zinc-300"
                         }`}
                       >
-                        {m}
+                        {m === "classic" ? d.skins.classic : d.skins.slim}
                       </button>
                     ))}
                     <button
@@ -510,30 +467,33 @@ export default function DashboardPage() {
                         setIsSavingSkin(true);
                         const res = await equipSkinAction(null);
                         setIsSavingSkin(false);
-                        if (!res.ok) { pushToast(res.message || "Failed to reset skin.", "error"); return; }
+                        if (!res.ok) {
+                          pushToast(res.message || d.skins.errReset, "error");
+                          return;
+                        }
                         setActiveSkinUrl("/images/default-skin.png");
                         await refreshUser();
-                        pushToast("Skin reset to default Hive skin.", "info");
+                        pushToast(d.skins.toastReset, "info");
                       }}
-                      className="rounded-lg border border-white/15 px-3.5 py-2 text-xs font-bold text-zinc-300 hover:text-white cursor-pointer"
+                      className="rounded-lg border border-white/15 px-3.5 py-2 text-xs font-bold text-zinc-300 hover:text-white cursor-pointer disabled:opacity-50"
                     >
-                      Reset Default
+                      {d.skins.resetDefault}
                     </button>
                     <a
                       href={activeSkinUrl}
                       download={`${user.username}-skin.png`}
                       className="inline-flex items-center gap-1 rounded-lg border border-[#FFB800]/40 px-3.5 py-2 text-xs font-bold text-[#FFB800]"
                     >
-                      <Download className="h-3.5 w-3.5" /> Download
+                      <Download className="h-3.5 w-3.5" /> {d.skins.download}
                     </a>
                   </div>
 
                   <div className="space-y-2 pt-2">
                     <p className="text-xs font-bold uppercase tracking-wider text-zinc-400">
-                      Skin History
+                      {d.skins.historyTitle}
                     </p>
                     {skinHistory.length === 0 ? (
-                      <p className="text-xs text-zinc-500">No custom skins uploaded yet.</p>
+                      <p className="text-xs text-zinc-500">{d.skins.historyEmpty}</p>
                     ) : (
                       skinHistory.map((item) => (
                         <div
@@ -543,7 +503,7 @@ export default function DashboardPage() {
                           <div className="flex items-center gap-2.5">
                             <MinecraftAvatar skinUrl={item.url} size={28} />
                             <span className="text-sm font-semibold text-white">
-                              {item.name} ({item.model})
+                              {item.name} ({item.model === "classic" ? d.skins.classic : d.skins.slim})
                             </span>
                           </div>
                           <div className="flex gap-2">
@@ -553,15 +513,18 @@ export default function DashboardPage() {
                                 setIsSavingSkin(true);
                                 const res = await equipSkinAction(item.id);
                                 setIsSavingSkin(false);
-                                if (!res.ok) { pushToast(res.message || "Failed to apply skin.", "error"); return; }
+                                if (!res.ok) {
+                                  pushToast(res.message || d.skins.errApply, "error");
+                                  return;
+                                }
                                 setActiveSkinUrl(item.url);
                                 setSkinModel(item.model);
                                 await refreshUser();
-                                pushToast("Skin applied!", "success");
+                                pushToast(d.skins.toastApplied, "success");
                               }}
                               className="text-xs font-bold text-[#FFB800] cursor-pointer disabled:opacity-50"
                             >
-                              Apply
+                              {d.skins.apply}
                             </button>
                             <button
                               disabled={isSavingSkin}
@@ -569,13 +532,18 @@ export default function DashboardPage() {
                                 setIsSavingSkin(true);
                                 const res = await deleteSkinAction(item.id);
                                 setIsSavingSkin(false);
-                                if (!res.ok) { pushToast(res.message || "Failed to delete skin.", "error"); return; }
+                                if (!res.ok) {
+                                  pushToast(res.message || d.skins.errDelete, "error");
+                                  return;
+                                }
                                 setSkinHistory((p) => p.filter((s) => s.id !== item.id));
-                                if (res.data?.resetToDefault) setActiveSkinUrl("/images/default-skin.png");
+                                if (res.data?.resetToDefault) {
+                                  setActiveSkinUrl("/images/default-skin.png");
+                                }
                                 await refreshUser();
-                                pushToast("Skin deleted.", "info");
+                                pushToast(d.skins.toastDeleted, "info");
                               }}
-                              className="text-red-400 cursor-pointer"
+                              className="text-red-400 cursor-pointer disabled:opacity-50"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -589,7 +557,6 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {/* CAPES (OPEN TO ALL PLAYERS — 3D VIEWER + CUSTOM UPLOAD/EQUIP/REMOVE) */}
           {tab === "capes" && (
             <div className="grid gap-6 md:grid-cols-12">
               <div className="md:col-span-5">
@@ -605,11 +572,8 @@ export default function DashboardPage() {
                 <div className="rounded-2xl border border-white/10 bg-[#18181B] p-6 space-y-4">
                   <div className="flex items-center justify-between gap-2">
                     <div>
-                      <h2 className="text-xl font-extrabold text-white">{labels.capes}</h2>
-                      <p className="mt-1 text-xs text-zinc-400">
-                        All players can upload, preview, equip, and remove custom capes (64×32 PNG,
-                        max 1 MB).
-                      </p>
+                      <h2 className="text-xl font-extrabold text-white">{d.tabs.capes}</h2>
+                      <p className="mt-1 text-xs text-zinc-400">{d.capes.hint}</p>
                     </div>
                     {activeCapeUrl && (
                       <button
@@ -618,14 +582,17 @@ export default function DashboardPage() {
                           setIsSavingCape(true);
                           const res = await equipCustomCapeAction(null);
                           setIsSavingCape(false);
-                          if (!res.ok) { pushToast(res.message || "Failed to unequip cape.", "error"); return; }
+                          if (!res.ok) {
+                            pushToast(res.message || d.capes.errUnequip, "error");
+                            return;
+                          }
                           setActiveCapeUrl(null);
                           await refreshUser();
-                          pushToast("Cape removed.", "info");
+                          pushToast(d.capes.toastRemoved, "info");
                         }}
-                        className="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-bold text-zinc-300 hover:text-white cursor-pointer whitespace-nowrap"
+                        className="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-bold text-zinc-300 hover:text-white cursor-pointer whitespace-nowrap disabled:opacity-50"
                       >
-                        Unequip
+                        {d.capes.unequip}
                       </button>
                     )}
                   </div>
@@ -639,9 +606,15 @@ export default function DashboardPage() {
                     onClick={() => capeInputRef.current?.click()}
                     className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#FFB800]/35 bg-[#0D0D0F] p-8 text-center hover:border-[#FFB800]"
                   >
-                    {isSavingCape ? <Loader2 className="h-8 w-8 animate-spin text-[#FFB800]" /> : <Upload className="h-8 w-8 text-[#FFB800]" />}
-                    <p className="text-sm font-bold text-white">{isSavingCape ? "Saving cape to Supabase..." : "Drop Custom Cape PNG here"}</p>
-                    <p className="text-xs text-zinc-500">64×32 PNG · max 1 MB</p>
+                    {isSavingCape ? (
+                      <Loader2 className="h-8 w-8 animate-spin text-[#FFB800]" />
+                    ) : (
+                      <Upload className="h-8 w-8 text-[#FFB800]" />
+                    )}
+                    <p className="text-sm font-bold text-white">
+                      {isSavingCape ? d.capes.saving : d.capes.dropTitle}
+                    </p>
+                    <p className="text-xs text-zinc-500">{d.capes.dropSub}</p>
                     <input
                       ref={capeInputRef}
                       type="file"
@@ -653,13 +626,10 @@ export default function DashboardPage() {
 
                   <div className="space-y-2 pt-2">
                     <p className="text-xs font-bold uppercase tracking-wider text-zinc-400">
-                      Your Capes
+                      {d.capes.yourCapes}
                     </p>
                     {customCapes.length === 0 ? (
-                      <p className="text-xs text-zinc-500">
-                        No custom capes uploaded yet. Upload a 64×32 PNG above to preview and equip
-                        it!
-                      </p>
+                      <p className="text-xs text-zinc-500">{d.capes.empty}</p>
                     ) : (
                       customCapes.map((cape) => {
                         const equipped = activeCapeUrl === cape.url;
@@ -681,18 +651,24 @@ export default function DashboardPage() {
                                   setIsSavingCape(true);
                                   const res = await equipCustomCapeAction(equipped ? null : cape.id);
                                   setIsSavingCape(false);
-                                  if (!res.ok) { pushToast(res.message || "Failed to update cape.", "error"); return; }
+                                  if (!res.ok) {
+                                    pushToast(res.message || d.capes.errUpdate, "error");
+                                    return;
+                                  }
                                   setActiveCapeUrl(equipped ? null : cape.url);
                                   await refreshUser();
-                                  pushToast(equipped ? "Cape unequipped." : `Equipped ${cape.name}`, "success");
+                                  pushToast(
+                                    equipped ? d.capes.toastRemoved : `${d.capes.toastEquipped}: ${cape.name}`,
+                                    "success"
+                                  );
                                 }}
-                                className={`rounded-lg px-3 py-1.5 text-xs font-bold cursor-pointer ${
+                                className={`rounded-lg px-3 py-1.5 text-xs font-bold cursor-pointer disabled:opacity-50 ${
                                   equipped
                                     ? "bg-[#22C55E]/20 text-[#22C55E]"
                                     : "bg-[#FFB800] text-black hover:brightness-110"
                                 }`}
                               >
-                                {equipped ? "Equipped" : "Equip"}
+                                {equipped ? d.capes.equipped : d.capes.equip}
                               </button>
                               <button
                                 disabled={isSavingCape}
@@ -700,13 +676,16 @@ export default function DashboardPage() {
                                   setIsSavingCape(true);
                                   const res = await deleteCustomCapeAction(cape.id);
                                   setIsSavingCape(false);
-                                  if (!res.ok) { pushToast(res.message || "Failed to delete cape.", "error"); return; }
+                                  if (!res.ok) {
+                                    pushToast(res.message || d.capes.errDelete, "error");
+                                    return;
+                                  }
                                   if (equipped) setActiveCapeUrl(null);
                                   setCustomCapes((p) => p.filter((c) => c.id !== cape.id));
                                   await refreshUser();
-                                  pushToast("Cape deleted.", "info");
+                                  pushToast(d.capes.toastDeleted, "info");
                                 }}
-                                className="rounded-lg p-1.5 text-red-400 hover:bg-red-500/10 cursor-pointer"
+                                className="rounded-lg p-1.5 text-red-400 hover:bg-red-500/10 cursor-pointer disabled:opacity-50"
                               >
                                 <Trash2 className="h-4 w-4" />
                               </button>
@@ -721,43 +700,42 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {/* ACCOUNT SETTINGS & NICKNAME */}
           {tab === "settings" && (
             <div className="space-y-6">
               <div className="rounded-2xl border border-white/10 bg-[#18181B] p-6 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-xl font-extrabold text-white">Nickname Management</h2>
+                  <h2 className="text-xl font-extrabold text-white">{d.settings.nicknameTitle}</h2>
                   <span className="inline-flex items-center gap-1 rounded-lg bg-[#FFB800]/10 px-2.5 py-1 text-xs font-semibold text-[#FFB800]">
-                    <Clock className="h-3.5 w-3.5" /> 30-day cooldown
+                    <Clock className="h-3.5 w-3.5" /> {d.settings.cooldownBadge}
                   </span>
                 </div>
                 <p className="text-xs text-zinc-400">
-                  Changing your nickname never changes your permanent UUID (
-                  <span className="font-mono text-zinc-300">{playerUuid}</span>). All ranks, Hive
-                  Coins, skins, capes, and playtime stay linked.
+                  {d.settings.nicknameDesc} (
+                  <span className="font-mono text-zinc-300">{playerUuid}</span>).{" "}
+                  {d.settings.nicknameKeep}
                 </p>
                 <div className="flex flex-col gap-2 sm:flex-row">
                   <input
                     value={newNick}
                     onChange={(e) => setNewNick(e.target.value)}
-                    placeholder="New Minecraft nickname (3–16 chars)"
+                    placeholder={d.settings.nicknamePlaceholder}
                     className="flex-1 rounded-xl border border-white/10 bg-[#0D0D0F] px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#FFB800]"
                   />
                   <button
                     onClick={checkNick}
                     className="rounded-xl border border-[#FFB800]/40 px-4 py-2.5 text-sm font-bold text-[#FFB800] hover:bg-[#FFB800]/10 cursor-pointer"
                   >
-                    Check Availability
+                    {d.settings.checkAvailability}
                   </button>
                 </div>
                 {nickStatus && <p className="text-xs font-semibold text-[#22C55E]">{nickStatus}</p>}
                 <p className="text-[11px] text-zinc-500">
-                  Next available change after update: {nextNickDate}
+                  {d.settings.nextChangeDate} {nextNickDate}
                 </p>
               </div>
 
               <div className="rounded-2xl border border-white/10 bg-[#18181B] p-6 space-y-4">
-                <h2 className="text-lg font-extrabold text-white">Preferences</h2>
+                <h2 className="text-lg font-extrabold text-white">{d.settings.preferencesTitle}</h2>
                 <div className="flex flex-wrap gap-2">
                   {(["ka", "en", "ru"] as const).map((loc) => (
                     <button
@@ -781,7 +759,7 @@ export default function DashboardPage() {
                       onChange={(e) => setEmailAlerts(e.target.checked)}
                       className="accent-[#FFB800]"
                     />
-                    Email notifications
+                    {d.settings.emailAlerts}
                   </label>
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
@@ -790,11 +768,11 @@ export default function DashboardPage() {
                       onChange={(e) => setSecurityAlerts(e.target.checked)}
                       className="accent-[#FFB800]"
                     />
-                    Security alerts on new login
+                    {d.settings.securityAlerts}
                   </label>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="text-xs text-zinc-400">Profile visibility:</span>
+                  <span className="text-xs text-zinc-400">{d.settings.visibilityLabel}</span>
                   <select
                     value={visibility}
                     onChange={(e) =>
@@ -802,31 +780,27 @@ export default function DashboardPage() {
                     }
                     className="rounded-lg border border-white/10 bg-[#0D0D0F] px-3 py-1.5 text-xs text-white"
                   >
-                    <option value="public">Public</option>
-                    <option value="friends">Friends</option>
-                    <option value="private">Private</option>
+                    <option value="public">{d.settings.visPublic}</option>
+                    <option value="friends">{d.settings.visFriends}</option>
+                    <option value="private">{d.settings.visPrivate}</option>
                   </select>
                 </div>
               </div>
             </div>
           )}
 
-          {/* SECURITY (NO ACCOUNT DELETION — DISCORD SUPPORT NOTICE) */}
           {tab === "security" && (
             <div className="space-y-6">
               <div className="rounded-2xl border border-white/10 bg-[#18181B] p-6 space-y-4">
                 <h2 className="text-xl font-extrabold text-white flex items-center gap-2">
-                  <KeyRound className="h-5 w-5 text-[#FFB800]" /> Change Password
+                  <KeyRound className="h-5 w-5 text-[#FFB800]" /> {d.changePassword}
                 </h2>
-                <p className="text-xs text-zinc-400">
-                  Changing your password automatically invalidates all active Minecraft launcher
-                  sessions.
-                </p>
+                <p className="text-xs text-zinc-400">{d.security.passwordHint}</p>
                 <input
                   type="password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="New password (min 8 characters)"
+                  placeholder={d.security.passwordPlaceholder}
                   className="w-full rounded-xl border border-white/10 bg-[#0D0D0F] px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#FFB800]"
                 />
                 {newPassword && (
@@ -843,55 +817,44 @@ export default function DashboardPage() {
                   </div>
                 )}
                 <button
-                  onClick={() =>
-                    pushToast("Password update requires active Supabase session.", "info")
-                  }
+                  onClick={() => pushToast(d.security.passwordToast, "info")}
                   className="rounded-xl bg-[#FFB800] px-5 py-2.5 text-xs font-bold text-black hover:brightness-110 cursor-pointer"
                 >
-                  Update Password
+                  {d.security.updatePassword}
                 </button>
               </div>
 
               <div className="rounded-2xl border border-white/10 bg-[#18181B] p-6 space-y-3">
                 <h3 className="font-bold text-white flex items-center gap-2">
-                  <Smartphone className="h-4 w-4 text-[#FFB800]" /> Active Website & Launcher
-                  Sessions
+                  <Smartphone className="h-4 w-4 text-[#FFB800]" /> {d.security.sessionsTitle}
                 </h3>
                 <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#0D0D0F] p-3">
                   <div className="flex items-center gap-3">
                     <Laptop className="h-5 w-5 text-[#22C55E]" />
                     <div>
-                      <p className="text-sm font-bold text-white">Current Browser Session</p>
-                      <p className="text-xs text-zinc-500">Active now</p>
+                      <p className="text-sm font-bold text-white">{d.security.currentBrowser}</p>
+                      <p className="text-xs text-zinc-500">{d.security.activeNow}</p>
                     </div>
                   </div>
                   <span className="rounded-full bg-[#22C55E]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#22C55E]">
-                    Current
+                    {d.security.currentBadge}
                   </span>
                 </div>
                 <button
-                  onClick={() => pushToast("All other launcher sessions revoked.", "info")}
+                  onClick={() => pushToast(d.security.revokedToast, "info")}
                   className="rounded-lg border border-red-500/35 px-4 py-2 text-xs font-bold text-red-400 hover:bg-red-500/10 cursor-pointer"
                 >
-                  Logout From All Devices
+                  {d.security.logoutAll}
                 </button>
               </div>
 
               <div className="rounded-2xl border border-[#5865F2]/30 bg-[#5865F2]/10 p-6 space-y-3">
                 <h3 className="flex items-center gap-2 font-bold text-white">
                   <MessageCircle className="h-4 w-4 text-[#8B9DFF]" />
-                  {locale === "ka"
-                    ? "ანგარიშის წაშლა"
-                    : locale === "ru"
-                      ? "Удаление аккаунта"
-                      : "Account Deletion Requests"}
+                  {d.security.deletionTitle}
                 </h3>
                 <p className="text-xs text-zinc-300 leading-relaxed">
-                  {locale === "ka"
-                    ? "ანგარიშის წაშლის მოთხოვნები მუშავდება მხოლოდ ჩვენი Discord მხარდაჭერის გუნდის მეშვეობით."
-                    : locale === "ru"
-                      ? "Запросы на удаление аккаунта обрабатываются исключительно через поддержку в Discord."
-                      : "Account deletion requests are handled exclusively through our Discord support team."}
+                  {d.security.deletionDesc}
                 </p>
                 <a
                   href={SITE_CONFIG.discordUrl}
@@ -900,47 +863,44 @@ export default function DashboardPage() {
                   className="inline-flex items-center gap-2 rounded-xl bg-[#5865F2] px-5 py-2.5 text-xs font-bold text-white hover:brightness-110"
                 >
                   <MessageCircle className="h-4 w-4" />
-                  Discord Support
+                  {d.security.discordSupport}
                 </a>
               </div>
             </div>
           )}
 
-          {/* BALANCE */}
           {tab === "balance" && (
             <div className="rounded-2xl border border-white/10 bg-[#18181B] p-6 space-y-4">
               <p className="text-xs font-bold uppercase tracking-widest text-[#FFB800]">
-                Hive Coins Balance
+                {d.balance}
               </p>
               <p className="text-4xl font-extrabold text-white">
                 {user.hiveCoins.toLocaleString()} <span className="text-[#FFB800]">HC</span>
               </p>
               <p className="text-xs text-zinc-400">
-                Conversion rate: <strong className="text-white">₾1 GEL = 100 HC</strong>
+                {d.balanceSection.rateLabel}{" "}
+                <strong className="text-white">{d.balanceSection.rateValue}</strong>
               </p>
               <div className="rounded-xl border border-[#FFB800]/25 bg-[#FFB800]/10 p-4 text-xs text-amber-200">
-                Real-money payment processing is intentionally disabled until a payment provider
-                (TBC/BOG/Stripe) is connected. Balances are mutated exclusively via atomic
-                server-side PostgreSQL transactions.
+                {d.balanceSection.disabledNotice}
               </div>
             </div>
           )}
 
-          {/* PURCHASES */}
           {tab === "purchases" && (
             <div className="rounded-2xl border border-white/10 bg-[#18181B] p-6 space-y-4">
-              <h2 className="text-xl font-extrabold text-white">{labels.purchases}</h2>
+              <h2 className="text-xl font-extrabold text-white">{d.purchases}</h2>
               {user.purchases.length === 0 ? (
-                <p className="text-sm text-zinc-500">No purchases yet.</p>
+                <p className="text-sm text-zinc-500">{d.purchasesSection.empty}</p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
                     <thead>
                       <tr className="border-b border-white/10 text-xs text-zinc-400">
-                        <th className="py-2 pr-4">ID</th>
-                        <th className="py-2 pr-4">Item</th>
-                        <th className="py-2 pr-4">Amount</th>
-                        <th className="py-2">Date</th>
+                        <th className="py-2 pr-4">{d.purchasesSection.colId}</th>
+                        <th className="py-2 pr-4">{d.purchasesSection.colItem}</th>
+                        <th className="py-2 pr-4">{d.purchasesSection.colAmount}</th>
+                        <th className="py-2">{d.purchasesSection.colDate}</th>
                       </tr>
                     </thead>
                     <tbody>

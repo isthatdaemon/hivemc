@@ -38,12 +38,30 @@
     "title": "Built for True Players",
     "subtitle": "Next-gen hardware, locked 20 TPS performance, and a thriving Georgian community.",
     "items": {
-      "mods": { "title": "Unique Mods", "desc": "180+ hand-picked and balanced Create, Magic, and RPG mods." },
-      "performance": { "title": "Stable Performance", "desc": "Locked 20.0 TPS on Ryzen 9 hardware with 99.9% uptime." },
-      "community": { "title": "Friendly Community", "desc": "Hundreds of active players, clans, economy, and weekly events." },
-      "updates": { "title": "Regular Updates", "desc": "Weekly balance patches, new bosses, and seasonal content." },
-      "protection": { "title": "Land Protection", "desc": "FTB Chunks claiming and 24/7 anti-grief protection for your base." },
-      "admin": { "title": "Active Administration", "desc": "Fast Discord support and fair moderation for every player." }
+      "mods": {
+        "title": "Unique Mods",
+        "desc": "180+ hand-picked and balanced Create, Magic, and RPG mods."
+      },
+      "performance": {
+        "title": "Stable Performance",
+        "desc": "Locked 20.0 TPS on Ryzen 9 hardware with 99.9% uptime."
+      },
+      "community": {
+        "title": "Friendly Community",
+        "desc": "Hundreds of active players, clans, economy, and weekly events."
+      },
+      "updates": {
+        "title": "Regular Updates",
+        "desc": "Weekly balance patches, new bosses, and seasonal content."
+      },
+      "protection": {
+        "title": "Land Protection",
+        "desc": "FTB Chunks claiming and 24/7 anti-grief protection for your base."
+      },
+      "admin": {
+        "title": "Active Administration",
+        "desc": "Fast Discord support and fair moderation for every player."
+      }
     }
   },
   "servers": {
@@ -62,10 +80,22 @@
   "howToPlay": {
     "eyebrow": "HOW TO PLAY",
     "title": "Join in 4 Simple Steps",
-    "step1": { "title": "Create an Account", "desc": "Register with your Minecraft username and email." },
-    "step2": { "title": "Download Launcher", "desc": "Get the official Hive Modded MC launcher." },
-    "step3": { "title": "Install the Modpack", "desc": "Select your server and mods download automatically." },
-    "step4": { "title": "Join the Server", "desc": "Click Play inside the launcher and start your adventure!" },
+    "step1": {
+      "title": "Create an Account",
+      "desc": "Register with your Minecraft username and email."
+    },
+    "step2": {
+      "title": "Download Launcher",
+      "desc": "Get the official Hive Modded MC launcher."
+    },
+    "step3": {
+      "title": "Install the Modpack",
+      "desc": "Select your server and mods download automatically."
+    },
+    "step4": {
+      "title": "Join the Server",
+      "desc": "Click Play inside the launcher and start your adventure!"
+    },
     "downloadBtn": "Download Launcher"
   },
   "store": {
@@ -149,16 +179,130 @@
   },
   "dashboard": {
     "title": "Player Dashboard",
-    "rank": "Current Rank",
+    "rank": "Rank",
     "balance": "Hive Coins Balance",
-    "playtime": "Total Playtime",
-    "registered": "Member Since",
+    "playtime": "Playtime",
+    "registered": "Registered",
     "purchases": "Purchase History",
     "changePassword": "Change Password",
     "logout": "Logout",
-    "hours": "hrs",
-    "save": "Save Changes",
-    "saved": "Settings saved!"
+    "hours": "h",
+    "save": "Save",
+    "saved": "Changes saved!",
+    "signInPrompt": "Sign in to access your player dashboard.",
+    "tabs": {
+      "overview": "Overview",
+      "skins": "Skins",
+      "capes": "Capes",
+      "settings": "Settings",
+      "security": "Security",
+      "balance": "Hive Coins",
+      "purchases": "Purchases"
+    },
+    "overview": {
+      "statusActive": "Active",
+      "uuidLabel": "Permanent Player UUID",
+      "uuidUnassigned": "Not assigned yet",
+      "uuidCopied": "UUID copied!",
+      "lastLogin": "Last Login",
+      "justNow": "Just now",
+      "email": "Email",
+      "verified": "Verified",
+      "unverified": "Unverified",
+      "customizeSkin": "Customize Skin",
+      "manageCapes": "Manage Capes",
+      "openStore": "Open Store →"
+    },
+    "skins": {
+      "hint": "PNG only · 64×64 modern or 64×32 legacy · max 1 MB. Updating your skin automatically updates your player avatar everywhere.",
+      "dropTitle": "Drop Minecraft Skin PNG here",
+      "dropSub": "or click to browse",
+      "saving": "Saving skin to Supabase...",
+      "classic": "Classic",
+      "slim": "Slim",
+      "resetDefault": "Reset Default",
+      "download": "Download",
+      "historyTitle": "Skin History",
+      "historyEmpty": "No custom skins uploaded yet.",
+      "apply": "Apply",
+      "errPng": "Only PNG files are supported (64×64 or 64×32).",
+      "errSize": "Skin file must be under 1 MB.",
+      "errSave": "Failed to save skin to Supabase.",
+      "errApply": "Failed to apply skin.",
+      "errReset": "Failed to reset skin.",
+      "errDelete": "Failed to delete skin.",
+      "toastSaved": "Skin & avatar permanently saved!",
+      "toastApplied": "Skin applied!",
+      "toastReset": "Skin reset to default Hive skin.",
+      "toastDeleted": "Skin deleted."
+    },
+    "capes": {
+      "hint": "All players can upload, preview, equip, and remove custom capes (64×32 PNG, max 1 MB).",
+      "dropTitle": "Drop Custom Cape PNG here",
+      "dropSub": "64×32 PNG · max 1 MB",
+      "saving": "Saving cape to Supabase...",
+      "unequip": "Unequip",
+      "equip": "Equip",
+      "equipped": "Equipped",
+      "yourCapes": "Your Capes",
+      "empty": "No custom capes uploaded yet. Upload a 64×32 PNG above to preview and equip it!",
+      "errPng": "Only PNG files are supported for capes (64×32).",
+      "errSize": "Cape file must be under 1 MB.",
+      "errSave": "Failed to save custom cape to Supabase.",
+      "errUpdate": "Failed to update cape.",
+      "errUnequip": "Failed to unequip cape.",
+      "errDelete": "Failed to delete cape.",
+      "toastSaved": "Custom cape permanently saved and equipped!",
+      "toastEquipped": "Equipped cape",
+      "toastRemoved": "Cape removed.",
+      "toastDeleted": "Cape deleted."
+    },
+    "settings": {
+      "nicknameTitle": "Nickname Management",
+      "cooldownBadge": "30-day cooldown",
+      "nicknameDesc": "Changing your nickname never changes your permanent UUID",
+      "nicknameKeep": "All ranks, Hive Coins, skins, capes, and playtime stay linked.",
+      "nicknamePlaceholder": "New Minecraft nickname (3–16 chars)",
+      "checkAvailability": "Check Availability",
+      "nickReserved": "Reserved nickname — choose another.",
+      "nickInvalid": "Must be 3–16 English letters, numbers, or underscores.",
+      "nickValid": "Valid nickname! Available via Supabase RPC.",
+      "nextChangeDate": "Next available change after update:",
+      "preferencesTitle": "Preferences",
+      "emailAlerts": "Email notifications",
+      "securityAlerts": "Security alerts on new login",
+      "visibilityLabel": "Profile visibility:",
+      "visPublic": "Public",
+      "visFriends": "Friends",
+      "visPrivate": "Private"
+    },
+    "security": {
+      "passwordHint": "Changing your password automatically invalidates all active Minecraft launcher sessions.",
+      "passwordPlaceholder": "New password (min 8 characters)",
+      "updatePassword": "Update Password",
+      "passwordToast": "Password update requires active Supabase session.",
+      "sessionsTitle": "Active Website & Launcher Sessions",
+      "currentBrowser": "Current Browser Session",
+      "activeNow": "Active now",
+      "currentBadge": "Current",
+      "logoutAll": "Logout From All Devices",
+      "revokedToast": "All other launcher sessions revoked.",
+      "deletionTitle": "Account Deletion Requests",
+      "deletionDesc": "Account deletion requests are handled exclusively through our Discord support team.",
+      "discordSupport": "Discord Support"
+    },
+    "balanceSection": {
+      "rateLabel": "Conversion rate:",
+      "rateValue": "₾1 GEL = 100 HC",
+      "disabledNotice": "Real-money payment processing is intentionally disabled until a payment provider (TBC/BOG/Stripe) is connected. Balances are mutated exclusively via atomic server-side PostgreSQL transactions."
+    },
+    "purchasesSection": {
+      "empty": "No purchases yet.",
+      "colId": "ID",
+      "colItem": "Item",
+      "colAmount": "Amount",
+      "colDate": "Date"
+    }
   },
   "footer": {
     "desc": "Georgia's premium modded Minecraft network.",
