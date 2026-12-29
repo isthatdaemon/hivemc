@@ -246,9 +246,9 @@ export default function DashboardPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-      <div className="grid gap-6 lg:grid-cols-12">
-        <aside className="lg:col-span-3">
+    <div className="mx-auto w-full max-w-7xl overflow-x-hidden px-3 py-6 sm:px-6 sm:py-10">
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12">
+        <aside className="min-w-0 lg:col-span-3">
           <div className="rounded-2xl border border-white/10 bg-[#18181B] p-4 space-y-4">
             <div className="flex items-center gap-3 border-b border-white/10 pb-4">
               <MinecraftAvatar
@@ -268,7 +268,7 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <nav className="flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible">
+            <nav className="flex gap-1.5 overflow-x-auto pb-2 snap-x snap-mandatory lg:flex-col lg:overflow-visible lg:pb-0">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const active = tab === item.id;
@@ -277,7 +277,7 @@ export default function DashboardPage() {
                     key={item.id}
                     type="button"
                     onClick={() => setTab(item.id)}
-                    className={`flex items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-semibold transition cursor-pointer ${
+                    className={`flex shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold transition cursor-pointer ${
                       active
                         ? "bg-[#FFB800] text-black"
                         : "text-zinc-300 hover:bg-white/5 hover:text-[#FFB800]"
@@ -292,7 +292,7 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={logoutMock}
-                className="flex items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-semibold text-red-400 hover:bg-red-500/10 cursor-pointer lg:mt-2 lg:border-t lg:border-white/10 lg:pt-3"
+                className="flex shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-red-400 hover:bg-red-500/10 cursor-pointer lg:mt-2 lg:border-t lg:border-white/10 lg:pt-3"
               >
                 <LogOut className="h-4 w-4 shrink-0" />
                 {d.logout}
@@ -301,9 +301,9 @@ export default function DashboardPage() {
           </div>
         </aside>
 
-        <div className="lg:col-span-9 space-y-6">
+        <div className="min-w-0 lg:col-span-9 space-y-5 sm:space-y-6">
           {tab === "overview" && (
-            <div className="rounded-2xl border border-white/10 bg-[#18181B] p-6 sm:p-8 space-y-6">
+            <div className="rounded-2xl border border-white/10 bg-[#18181B] p-4 sm:p-6 md:p-8 space-y-5 sm:space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
                   <MinecraftAvatar
@@ -345,7 +345,7 @@ export default function DashboardPage() {
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-2.5 xs:grid-cols-2 sm:grid-cols-3 sm:gap-3">
                 <div className="rounded-xl border border-white/10 bg-[#0D0D0F] p-4">
                   <p className="text-[11px] text-zinc-500">{d.tabs.balance}</p>
                   <p className="mt-1 text-xl font-extrabold text-[#FFB800]">
@@ -411,8 +411,8 @@ export default function DashboardPage() {
           )}
 
           {tab === "skins" && (
-            <div className="grid gap-6 md:grid-cols-12">
-              <div className="md:col-span-5">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-12 md:gap-6">
+              <div className="min-w-0 md:col-span-5">
                 <SkinViewer3D
                   skinUrl={activeSkinUrl}
                   capeUrl={activeCapeUrl}
@@ -421,8 +421,8 @@ export default function DashboardPage() {
                   height={360}
                 />
               </div>
-              <div className="md:col-span-7 space-y-4">
-                <div className="rounded-2xl border border-white/10 bg-[#18181B] p-6 space-y-4">
+              <div className="min-w-0 md:col-span-7 space-y-4">
+                <div className="rounded-2xl border border-white/10 bg-[#18181B] p-4 sm:p-6 space-y-4">
                   <h2 className="text-xl font-extrabold text-white">{d.tabs.skins}</h2>
                   <p className="text-xs text-zinc-400">{d.skins.hint}</p>
 
@@ -433,7 +433,7 @@ export default function DashboardPage() {
                       handleSkinFile(e.dataTransfer.files?.[0]);
                     }}
                     onClick={() => skinInputRef.current?.click()}
-                    className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#FFB800]/35 bg-[#0D0D0F] p-8 text-center hover:border-[#FFB800]"
+                    className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#FFB800]/35 bg-[#0D0D0F] p-5 sm:p-8 text-center hover:border-[#FFB800]"
                   >
                     {isSavingSkin ? (
                       <Loader2 className="h-8 w-8 animate-spin text-[#FFB800]" />
@@ -504,7 +504,7 @@ export default function DashboardPage() {
                       skinHistory.map((item) => (
                         <div
                           key={item.id}
-                          className="flex items-center justify-between rounded-xl border border-white/10 bg-[#0D0D0F] px-3 py-2"
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0D0D0F] px-3 py-2"
                         >
                           <div className="flex items-center gap-2.5">
                             <MinecraftAvatar skinUrl={item.url} size={28} />
@@ -564,8 +564,8 @@ export default function DashboardPage() {
           )}
 
           {tab === "capes" && (
-            <div className="grid gap-6 md:grid-cols-12">
-              <div className="md:col-span-5">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-12 md:gap-6">
+              <div className="min-w-0 md:col-span-5">
                 <SkinViewer3D
                   skinUrl={activeSkinUrl}
                   capeUrl={activeCapeUrl}
@@ -574,8 +574,8 @@ export default function DashboardPage() {
                   height={360}
                 />
               </div>
-              <div className="md:col-span-7 space-y-4">
-                <div className="rounded-2xl border border-white/10 bg-[#18181B] p-6 space-y-4">
+              <div className="min-w-0 md:col-span-7 space-y-4">
+                <div className="rounded-2xl border border-white/10 bg-[#18181B] p-4 sm:p-6 space-y-4">
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <h2 className="text-xl font-extrabold text-white">{d.tabs.capes}</h2>
@@ -610,7 +610,7 @@ export default function DashboardPage() {
                       handleCapeFile(e.dataTransfer.files?.[0]);
                     }}
                     onClick={() => capeInputRef.current?.click()}
-                    className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#FFB800]/35 bg-[#0D0D0F] p-8 text-center hover:border-[#FFB800]"
+                    className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#FFB800]/35 bg-[#0D0D0F] p-5 sm:p-8 text-center hover:border-[#FFB800]"
                   >
                     {isSavingCape ? (
                       <Loader2 className="h-8 w-8 animate-spin text-[#FFB800]" />
@@ -642,7 +642,7 @@ export default function DashboardPage() {
                         return (
                           <div
                             key={cape.id}
-                            className="flex items-center justify-between rounded-xl border border-white/10 bg-[#0D0D0F] px-3.5 py-2.5"
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0D0D0F] px-3.5 py-2.5"
                           >
                             <div className="min-w-0">
                               <p className="truncate text-sm font-semibold text-white">
@@ -708,7 +708,7 @@ export default function DashboardPage() {
 
           {tab === "settings" && (
             <div className="space-y-6">
-              <div className="rounded-2xl border border-white/10 bg-[#18181B] p-6 space-y-4">
+              <div className="rounded-2xl border border-white/10 bg-[#18181B] p-4 sm:p-6 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-xl font-extrabold text-white">{d.settings.nicknameTitle}</h2>
                   <span className="inline-flex items-center gap-1 rounded-lg bg-[#FFB800]/10 px-2.5 py-1 text-xs font-semibold text-[#FFB800]">
@@ -740,7 +740,7 @@ export default function DashboardPage() {
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-white/10 bg-[#18181B] p-6 space-y-4">
+              <div className="rounded-2xl border border-white/10 bg-[#18181B] p-4 sm:p-6 space-y-4">
                 <h2 className="text-lg font-extrabold text-white">{d.settings.preferencesTitle}</h2>
                 <div className="flex flex-wrap gap-2">
                   {(["ka", "en", "ru"] as const).map((loc) => (
@@ -797,7 +797,7 @@ export default function DashboardPage() {
 
           {tab === "security" && (
             <div className="space-y-6">
-              <div className="rounded-2xl border border-white/10 bg-[#18181B] p-6 space-y-4">
+              <div className="rounded-2xl border border-white/10 bg-[#18181B] p-4 sm:p-6 space-y-4">
                 <h2 className="text-xl font-extrabold text-white flex items-center gap-2">
                   <KeyRound className="h-5 w-5 text-[#FFB800]" /> {d.changePassword}
                 </h2>
@@ -876,7 +876,7 @@ export default function DashboardPage() {
           )}
 
           {tab === "balance" && (
-            <div className="rounded-2xl border border-white/10 bg-[#18181B] p-6 space-y-4">
+            <div className="rounded-2xl border border-white/10 bg-[#18181B] p-4 sm:p-6 space-y-4">
               <p className="text-xs font-bold uppercase tracking-widest text-[#FFB800]">
                 {d.balance}
               </p>
@@ -894,7 +894,7 @@ export default function DashboardPage() {
           )}
 
           {tab === "purchases" && (
-            <div className="rounded-2xl border border-white/10 bg-[#18181B] p-6 space-y-4">
+            <div className="rounded-2xl border border-white/10 bg-[#18181B] p-4 sm:p-6 space-y-4">
               <h2 className="text-xl font-extrabold text-white">{d.purchases}</h2>
               {user.purchases.length === 0 ? (
                 <p className="text-sm text-zinc-500">{d.purchasesSection.empty}</p>

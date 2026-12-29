@@ -191,7 +191,7 @@ export default function SkinViewer3D({
   return (
     <div
       ref={containerRef}
-      className={`relative flex flex-col items-center rounded-2xl border border-[#FFB800]/25 bg-gradient-to-b from-[#1E1A14] via-[#121215] to-[#0D0D0F] p-4 ${className}`}
+      className={`relative flex w-full flex-col items-center overflow-hidden rounded-2xl border border-[#FFB800]/25 bg-gradient-to-b from-[#1E1A14] via-[#121215] to-[#0D0D0F] p-3 sm:p-4 ${className}`}
     >
       <div className="pointer-events-none absolute inset-6 rounded-full bg-[#FFB800]/10 blur-3xl" />
 
@@ -204,7 +204,8 @@ export default function SkinViewer3D({
       ) : (
         <canvas
           ref={canvasRef}
-          className="relative z-10 cursor-grab active:cursor-grabbing rounded-xl max-w-full"
+          style={{ width: "100%", maxWidth: width, height: "auto", aspectRatio: `${width} / ${height}` }}
+          className="relative z-10 cursor-grab active:cursor-grabbing rounded-xl"
         />
       )}
 
