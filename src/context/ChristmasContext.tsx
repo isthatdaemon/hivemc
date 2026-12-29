@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 interface ChristmasContextValue {
   christmasEnabled: boolean;
@@ -52,32 +52,29 @@ export function ChristmasProvider({
 
   // Subscribe to Supabase Realtime updates on public.site_settings for instant propagation
   useEffect(() => {
-    let channel: ReturnType<ReturnType<typeof createSupabaseBrowserClient>["channel"]> | null = null;
-    try {
-      const supabase = createSupabaseBrowserClient();
-      channel = supabase
-        .channel("site-settings-christmas")
-        .on(
-          "postgres_changes",
-          {
-            event: "*",
-            schema: "public",
-            table: "site_settings",
-            filter: "key=eq.christmas_event",
-          },
-          (payload) => {
-            const nextVal = (payload.new as { value?: { enabled?: boolean } } | null)?.value;
-            if (nextVal && typeof nextVal.enabled === "boolean") {
-              setChristmasEnabled(nextVal.enabled);
-            } else if (payload.eventType === "DELETE") {
-              setChristmasEnabled(false);
+    const supabase = getSupabaseBrowserClient();
+    const channel = supabase
+      ? supabase
+          .channel("site-settings-christmas")
+          .on(
+            "postgres_changes",
+            {
+              event: "*",
+              schema: "public",
+              table: "site_settings",
+              filter: "key=eq.christmas_event",
+            },
+            (payload: { eventType?: string; new?: unknown }) => {
+              const nextVal = (payload.new as { value?: { enabled?: boolean } } | null)?.value;
+              if (nextVal && typeof nextVal.enabled === "boolean") {
+                setChristmasEnabled(nextVal.enabled);
+              } else if (payload.eventType === "DELETE") {
+                setChristmasEnabled(false);
+              }
             }
-          }
-        )
-        .subscribe();
-    } catch {
-      // Fallback refresh below handles environments without Realtime
-    }
+          )
+          .subscribe()
+      : null;
 
     const onVisibility = () => {
       if (document.visibilityState === "visible") {
@@ -90,13 +87,8 @@ export function ChristmasProvider({
     return () => {
       window.removeEventListener("focus", onVisibility);
       document.removeEventListener("visibilitychange", onVisibility);
-      if (channel) {
-        try {
-          const supabase = createSupabaseBrowserClient();
-          void supabase.removeChannel(channel);
-        } catch {
-          // ignore cleanup errors
-        }
+      if (supabase && channel) {
+        void supabase.removeChannel(channel);
       }
     };
   }, [refreshChristmasStatus]);
