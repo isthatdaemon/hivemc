@@ -945,6 +945,18 @@ export default function DashboardPage() {
               )}
             </div>
           )}
+
+          {tab === "notifications" && (
+            <div className="rounded-2xl border border-white/10 bg-[#18181B] p-4 sm:p-6">
+              <NotificationsPanel initialSelectedId={initialNotifId} />
+            </div>
+          )}
+
+          {tab === "bugs" && (
+            <div className="rounded-2xl border border-white/10 bg-[#18181B] p-4 sm:p-6">
+              <BugReportsPanel />
+            </div>
+          )}
         </div>
       </div>
     </div>

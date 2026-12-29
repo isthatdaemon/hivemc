@@ -23,10 +23,8 @@ import {
   ScrollText,
   MoreHorizontal,
   ShieldAlert,
-  Bug,
 } from "lucide-react";
 import NotificationBell from "@/components/NotificationBell";
-import BugReportModal from "@/components/BugReportModal";
 import MinecraftAvatar from "@/components/MinecraftAvatar";
 import { motion, AnimatePresence } from "framer-motion";
 import { useApp } from "@/context/AppContext";
@@ -54,7 +52,6 @@ export default function Navbar() {
   const [langOpen, setLangOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
-  const [bugOpen, setBugOpen] = useState(false);
 
   const navRef = useRef<HTMLDivElement>(null);
 
@@ -90,7 +87,6 @@ export default function Navbar() {
   ];
 
   return (
-    <>
     <header
       ref={navRef}
       className="sticky top-0 z-40 h-20 border-b border-white/10 bg-[#0D0D0F]/88 backdrop-blur-md"
@@ -202,16 +198,6 @@ export default function Navbar() {
           >
             <DiscordIcon className="h-4 w-4" />
           </a>
-
-          {/* Bug Report Button (desktop) */}
-          <button
-            onClick={() => setBugOpen(true)}
-            title={locale === "ka" ? "ბაგის რეპორტი" : locale === "ru" ? "Сообщить об ошибке" : "Report a Bug"}
-            aria-label="Report a Bug"
-            className="hidden lg:flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-[#18181B] text-zinc-300 hover:border-[#FFB800]/60 hover:text-[#FFB800] transition-colors cursor-pointer"
-          >
-            <Bug className="h-4 w-4" />
-          </button>
 
           {/* Realtime Notifications Bell (desktop, authenticated) */}
           <div className="hidden lg:block">
@@ -455,7 +441,5 @@ export default function Navbar() {
         )}
       </AnimatePresence>
     </header>
-    <BugReportModal open={bugOpen} onClose={() => setBugOpen(false)} />
-    </>
   );
 }

@@ -1,8 +1,19 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Bell, Check, CheckCheck, Trash2, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  Bell,
+  Check,
+  CheckCheck,
+  Trash2,
+  Loader2,
+  ChevronLeft,
+  ChevronRight,
+  AlertTriangle,
+  RefreshCw,
+} from "lucide-react";
 import { useApp } from "@/context/AppContext";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
   deleteNotificationAction,
   getMyNotificationsAction,
@@ -26,7 +37,7 @@ const CATEGORIES = [
 ];
 
 export default function NotificationsPanel({ initialSelectedId }: { initialSelectedId?: string | null }) {
-  const { locale, pushToast } = useApp();
+  const { user, locale, pushToast } = useApp();
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [total, setTotal] = useState(0);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -34,12 +45,27 @@ export default function NotificationsPanel({ initialSelectedId }: { initialSelec
   const [readFilter, setReadFilter] = useState<"all" | "unread" | "read">("all");
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [selected, setSelected] = useState<NotificationItem | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
-    const res = await getMyNotificationsAction({ category, readFilter, page, pageSize: 12 });
-    if (res.ok && res.data) {
+    setErrorMsg(null);
+    try {
+      const res = await getMyNotificationsAction({ category, readFilter, page, pageSize: 12 });
+      if (!res.ok || !res.data) {
+        setErrorMsg(
+          res.message ||
+            (locale === "ka"
+              ? "შეტყობინებების ჩატვირთვა ვერ მოხერხდა."
+              : locale === "ru"
+              ? "Не удалось загрузить уведомления."
+              : "Failed to load notifications.")
+        );
+        setItems([]);
+        setLoading(false);
+        return;
+      }
       setItems(res.data.items);
       setTotal(res.data.total);
       setUnreadCount(res.data.unreadCount);
@@ -47,13 +73,42 @@ export default function NotificationsPanel({ initialSelectedId }: { initialSelec
         const hit = res.data.items.find((x) => x.recipientId === initialSelectedId);
         if (hit) setSelected(hit);
       }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Unexpected error loading notifications.");
+      setItems([]);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
-  }, [category, readFilter, page, initialSelectedId]);
+  }, [category, readFilter, page, initialSelectedId, locale]);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  // Keep panel synced via Supabase Realtime
+  useEffect(() => {
+    if (!user) return;
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return;
+    const channel = supabase
+      .channel(`notif_panel_${user.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "notification_recipients",
+          filter: `user_id=eq.${user.id}`,
+        },
+        () => {
+          void load();
+        }
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user, load]);
 
   const titleFor = (n: NotificationItem) =>
     locale === "ka" ? n.titleKa : locale === "ru" ? n.titleRu : n.titleEn;
@@ -63,22 +118,32 @@ export default function NotificationsPanel({ initialSelectedId }: { initialSelec
   const handleRead = async (n: NotificationItem) => {
     setSelected(n);
     if (!n.isRead) {
-      await markNotificationReadAction(n.recipientId);
-      setItems((prev) =>
-        prev.map((x) => (x.recipientId === n.recipientId ? { ...x, isRead: true } : x))
-      );
-      setUnreadCount((c) => Math.max(0, c - 1));
+      const res = await markNotificationReadAction(n.recipientId);
+      if (res.ok) {
+        setItems((prev) =>
+          prev.map((x) => (x.recipientId === n.recipientId ? { ...x, isRead: true } : x))
+        );
+        setUnreadCount((c) => Math.max(0, c - 1));
+      }
     }
   };
 
   const handleMarkAll = async () => {
-    await markAllNotificationsReadAction();
+    const res = await markAllNotificationsReadAction();
+    if (!res.ok) {
+      pushToast(res.message || "Failed", "error");
+      return;
+    }
     pushToast(locale === "ka" ? "ყველა მონიშნულია წაკითხულად" : "All marked as read", "success");
-    load();
+    void load();
   };
 
   const handleDelete = async (recipientId: string) => {
-    await deleteNotificationAction(recipientId);
+    const res = await deleteNotificationAction(recipientId);
+    if (!res.ok) {
+      pushToast(res.message || "Delete failed", "error");
+      return;
+    }
     setItems((prev) => prev.filter((x) => x.recipientId !== recipientId));
     if (selected?.recipientId === recipientId) setSelected(null);
     pushToast(locale === "ka" ? "წაშლილია" : "Deleted", "info");
@@ -100,15 +165,24 @@ export default function NotificationsPanel({ initialSelectedId }: { initialSelec
             </span>
           )}
         </div>
-        {unreadCount > 0 && (
+        <div className="flex items-center gap-2">
           <button
-            onClick={handleMarkAll}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#FFB800]/40 bg-[#FFB800]/10 px-3 py-1.5 text-xs font-semibold text-[#FFB800] hover:bg-[#FFB800]/20 cursor-pointer"
+            onClick={() => void load()}
+            title="Refresh"
+            className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-[#0D0D0F] px-2.5 py-1.5 text-xs text-zinc-300 hover:text-white cursor-pointer"
           >
-            <CheckCheck className="h-3.5 w-3.5" />
-            {locale === "ka" ? "ყველას წაკითხვა" : locale === "ru" ? "Прочитать все" : "Mark all read"}
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           </button>
-        )}
+          {unreadCount > 0 && (
+            <button
+              onClick={handleMarkAll}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#FFB800]/40 bg-[#FFB800]/10 px-3 py-1.5 text-xs font-semibold text-[#FFB800] hover:bg-[#FFB800]/20 cursor-pointer"
+            >
+              <CheckCheck className="h-3.5 w-3.5" />
+              {locale === "ka" ? "ყველას წაკითხვა" : locale === "ru" ? "Прочитать все" : "Mark all read"}
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Filters */}
@@ -148,8 +222,20 @@ export default function NotificationsPanel({ initialSelectedId }: { initialSelec
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-2 lg:col-span-2">
           {loading ? (
-            <div className="flex justify-center py-12">
+            <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-white/10 bg-[#0D0D0F] py-12 text-xs text-zinc-400">
               <Loader2 className="h-6 w-6 animate-spin text-[#FFB800]" />
+              <span>{locale === "ka" ? "იტვირთება..." : locale === "ru" ? "Загрузка..." : "Loading notifications..."}</span>
+            </div>
+          ) : errorMsg ? (
+            <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 p-6 text-center text-xs text-rose-200">
+              <AlertTriangle className="h-6 w-6 text-rose-400" />
+              <p>{errorMsg}</p>
+              <button
+                onClick={() => void load()}
+                className="rounded-lg bg-rose-500 px-3 py-1.5 text-xs font-bold text-white hover:brightness-110 cursor-pointer"
+              >
+                {locale === "ka" ? "თავიდან ცდა" : locale === "ru" ? "Повторить" : "Retry"}
+              </button>
             </div>
           ) : items.length === 0 ? (
             <div className="rounded-xl border border-white/10 bg-[#0D0D0F] p-8 text-center text-sm text-zinc-500">
@@ -169,7 +255,7 @@ export default function NotificationsPanel({ initialSelectedId }: { initialSelec
                 }`}
               >
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {!n.isRead && <span className="h-2 w-2 rounded-full bg-[#FFB800]" />}
                     <span className="truncate text-sm font-semibold text-white">{titleFor(n)}</span>
                     <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] uppercase text-zinc-300">
@@ -248,7 +334,11 @@ export default function NotificationsPanel({ initialSelectedId }: { initialSelec
             </div>
           ) : (
             <p className="py-8 text-center text-xs text-zinc-500">
-              Select a notification to view details.
+              {locale === "ka"
+                ? "დეტალების სანახავად აირჩიეთ შეტყობინება."
+                : locale === "ru"
+                ? "Выберите уведомление для просмотра."
+                : "Select a notification to view details."}
             </p>
           )}
         </div>

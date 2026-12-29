@@ -57,13 +57,11 @@ import { PackageCheck, Bell, Bug } from "lucide-react";
 import DeliveriesPanel from "@/components/admin/DeliveriesPanel";
 import AdminNotificationsPanel from "@/components/admin/AdminNotificationsPanel";
 import AdminBugReportsPanel from "@/components/admin/AdminBugReportsPanel";
-import PlayerDossierModal from "@/components/admin/PlayerDossierModal";
 
 type AdminTab =
   | "overview"
   | "players"
   | "roles"
-  | "punishments"
   | "support"
   | "servers"
   | "store"
@@ -76,7 +74,6 @@ type AdminTab =
 export default function AdminDashboardPage() {
   const { user, authLoading, t, pushToast } = useApp();
   const [tab, setTab] = useState<AdminTab>("overview");
-  const [dossierUserId, setDossierUserId] = useState<string | null>(null);
   const [loadingData, setLoadingData] = useState(false);
 
   const [overview, setOverview] = useState<{
@@ -216,9 +213,6 @@ export default function AdminDashboardPage() {
           ]);
           if (pRes.ok && pRes.data) setPlayers(pRes.data);
           if (rRes.ok && rRes.data) setRanks(rRes.data);
-        } else if (activeTab === "punishments" && can("punishments.manage")) {
-          const res = await listPunishmentsAction();
-          if (res.ok && res.data) setPunishments(res.data);
         } else if (activeTab === "support" && can("support.manage")) {
           const res = await listSupportTicketsAction();
           if (res.ok && res.data) setTickets(res.data);
@@ -264,7 +258,6 @@ export default function AdminDashboardPage() {
         >
           {t.admin.backHome}
         </Link>
-        <PlayerDossierModal userId={dossierUserId} onClose={() => setDossierUserId(null)} />
     </main>
     );
   }
@@ -273,7 +266,6 @@ export default function AdminDashboardPage() {
     { key: "overview", label: t.admin.tabs.overview, icon: LayoutDashboard, perm: "dashboard.access" },
     { key: "players", label: t.admin.tabs.players, icon: Users, perm: "players.view" },
     { key: "roles", label: t.admin.tabs.roles, icon: KeyRound, perm: "dashboard.access" },
-    { key: "punishments", label: t.admin.tabs.punishments, icon: Gavel, perm: "punishments.manage" },
     { key: "support", label: t.admin.tabs.support, icon: LifeBuoy, perm: "support.manage" },
     { key: "servers", label: t.admin.tabs.servers, icon: Server, perm: "servers.manage" },
     { key: "store", label: t.admin.tabs.store, icon: ShoppingBag, perm: "store.manage" },
@@ -416,7 +408,7 @@ export default function AdminDashboardPage() {
                         {players.map((p) => (
                           <tr key={p.id}>
                             <td className="py-3 pr-3">
-                              <button type="button" onClick={() => setDossierUserId(p.id)} className="font-bold text-white hover:text-[#FFB800] hover:underline text-left cursor-pointer">{p.username}</button>
+                              <Link href={`/admin/players/${p.id}`} className="font-bold text-white hover:text-[#FFB800] hover:underline inline-block">{p.username}</Link>
                               <div className="text-[11px] text-zinc-500">{p.email}</div>
                             </td>
                             <td className="py-3 pr-3">
@@ -610,105 +602,6 @@ export default function AdminDashboardPage() {
             )}
 
             {/* PUNISHMENTS */}
-            {tab === "punishments" && (
-              <div className="space-y-5">
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-4 rounded-xl border border-white/10 bg-[#0D0D0F] p-4">
-                  <input
-                    type="text"
-                    placeholder={t.admin.punishments.target}
-                    value={punishForm.usernameOrId}
-                    onChange={(e) => setPunishForm({ ...punishForm, usernameOrId: e.target.value })}
-                    className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white"
-                  />
-                  <select
-                    value={punishForm.type}
-                    onChange={(e) =>
-                      setPunishForm({
-                        ...punishForm,
-                        type: e.target.value as typeof punishForm.type,
-                      })
-                    }
-                    className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white"
-                  >
-                    <option value="warn">Warn</option>
-                    <option value="mute">Mute</option>
-                    <option value="kick">Kick</option>
-                    <option value="temp_ban">Temp Ban</option>
-                    <option value="ban">Permanent Ban</option>
-                    <option value="suspension">Suspension</option>
-                  </select>
-                  <input
-                    type="number"
-                    placeholder={t.admin.punishments.hours}
-                    value={punishForm.durationHours}
-                    onChange={(e) => setPunishForm({ ...punishForm, durationHours: e.target.value })}
-                    className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white"
-                  />
-                  <button
-                    onClick={async () => {
-                      const res = await issuePunishmentAction({
-                        usernameOrId: punishForm.usernameOrId,
-                        type: punishForm.type,
-                        reason: punishForm.reason,
-                        durationHours: Number(punishForm.durationHours) || undefined,
-                      });
-                      if (res.ok) {
-                        pushToast("Punishment issued", "success");
-                        setPunishForm({ ...punishForm, usernameOrId: "", reason: "" });
-                        void loadTab("punishments");
-                      } else {
-                        pushToast(res.message || "Error", "error");
-                      }
-                    }}
-                    className="rounded-lg bg-red-500 px-3 py-2 text-xs font-bold text-white hover:brightness-110 cursor-pointer"
-                  >
-                    {t.admin.punishments.issue}
-                  </button>
-                  <input
-                    type="text"
-                    placeholder={t.admin.punishments.reason}
-                    value={punishForm.reason}
-                    onChange={(e) => setPunishForm({ ...punishForm, reason: e.target.value })}
-                    className="sm:col-span-4 rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  {punishments.map((p) => (
-                    <div
-                      key={p.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0D0D0F] p-3 text-xs"
-                    >
-                      <div>
-                        <span className="font-bold text-white">{p.username}</span>{" "}
-                        <span className="rounded bg-red-500/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-red-400">
-                          {p.type}
-                        </span>
-                        <div className="mt-1 text-zinc-400">
-                          {p.reason} • <span className="text-zinc-500">by {p.issuedBy}</span>
-                        </div>
-                      </div>
-                      {p.isActive && (
-                        <button
-                          onClick={async () => {
-                            const res = await revokePunishmentAction(p.id);
-                            if (res.ok) {
-                              pushToast("Revoked", "success");
-                              void loadTab("punishments");
-                            }
-                          }}
-                          className="rounded-lg border border-[#22C55E]/30 bg-[#22C55E]/10 px-3 py-1 font-bold text-[#22C55E] cursor-pointer"
-                        >
-                          {t.admin.punishments.revoke}
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* SUPPORT TICKETS */}
             {tab === "support" && (
               <div className="space-y-3">
                 {tickets.length === 0 ? (

@@ -9,6 +9,7 @@ import AuthModal from "@/components/AuthModal";
 import PurchaseModal from "@/components/PurchaseModal";
 import { Suspense } from "react";
 import ToastContainer from "@/components/ToastContainer";
+import FloatingSupportButton from "@/components/FloatingSupportButton";
 import PageLoader, { BrandLoader } from "@/components/PageLoader";
 
 const notoGeorgian = Noto_Sans_Georgian({
@@ -73,6 +74,7 @@ export default async function RootLayout({
           <AuthModal />
           <PurchaseModal />
           <ToastContainer />
+          <FloatingSupportButton />
         </AppProvider>
       </body>
     </html>
