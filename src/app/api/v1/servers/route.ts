@@ -17,7 +17,7 @@ export async function GET() {
   try {
     const admin = createSupabaseAdminClient();
     const { data, error } = await admin.from("servers").select(
-      "id, name, modpack, version, modloader, status, players_online, players_max, tps, manifest_url, cover_image_url, description_ka, description_en, description_ru, is_visible, display_order"
+      "id, name, modpack, version, modloader, status, players_online, players_max, tps, manifest_url, cover_image_url, description_ka, description_en, is_visible, display_order"
     );
     if (error) {
       return NextResponse.json({ ok: false, error: { message: error.message } }, { status: 500, headers: { "Cache-Control": "no-store" } });
@@ -40,7 +40,7 @@ export async function GET() {
         coverImageUrl: s.cover_image_url || null,
         descriptionKa: s.description_ka || "",
         descriptionEn: s.description_en || "",
-        descriptionRu: s.description_ru || "",
+        descriptionRu: "",
       }));
 
     return NextResponse.json(
