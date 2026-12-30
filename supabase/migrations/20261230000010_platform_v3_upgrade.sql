@@ -142,6 +142,15 @@ begin
 end
 $$;
 
--- 7. Migrate any saved user locale 'ru' -> 'en' and update default to 'en'
-update public.profiles set locale = 'en' where locale = 'ru';
-alter table public.profiles alter column locale set default 'en';
+-- 7. Migrate any saved user locale 'ru' -> 'en' (only if column exists)
+do $$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'profiles' and column_name = 'locale'
+  ) then
+    update public.profiles set locale = 'en' where locale = 'ru';
+    alter table public.profiles alter column locale set default 'en';
+  end if;
+end
+$$;

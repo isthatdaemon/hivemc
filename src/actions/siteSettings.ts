@@ -5,19 +5,7 @@ import { isSupabaseConfigured } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { hasPermission, normalizeRole } from "@/lib/auth/roles";
-
-export const DEFAULT_DISCORD_INVITE = "https://discord.gg/KJqF4MDw2";
-
-export function isValidDiscordInviteUrl(raw: string): boolean {
-  try {
-    const u = new URL(raw.trim());
-    if (u.protocol !== "https:") return false;
-    const host = u.hostname.toLowerCase();
-    return host === "discord.gg" || host === "www.discord.gg" || host === "discord.com" || host === "www.discord.com";
-  } catch {
-    return false;
-  }
-}
+import { DEFAULT_DISCORD_INVITE, isValidDiscordInviteUrl } from "@/lib/discord";
 
 export async function getChristmasEventEnabled(): Promise<boolean> {
   if (!isSupabaseConfigured()) return false;
