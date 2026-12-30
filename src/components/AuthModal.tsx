@@ -46,47 +46,33 @@ export default function AuthModal() {
       INVALID_CREDENTIALS:
         locale === "ka"
           ? "არასწორი ნიკნეიმი/ელ-ფოსტა ან პაროლი."
-          : locale === "ru"
-            ? "Неверный ник/email или пароль."
-            : "Invalid nickname/email or password.",
+          : "Invalid nickname/email or password.",
       NICKNAME_TAKEN:
         locale === "ka"
           ? "ეს Minecraft ნიკნეიმი უკვე დაკავებულია."
-          : locale === "ru"
-            ? "Этот никнейм Minecraft уже занят."
-            : "That Minecraft nickname is already taken.",
+          : "That Minecraft nickname is already taken.",
       NICKNAME_INVALID_LENGTH:
         locale === "ka"
           ? "ნიკნეიმი უნდა იყოს 3-16 სიმბოლო."
-          : locale === "ru"
-            ? "Никнейм должен содержать от 3 до 16 символов."
-            : "Nickname must be 3–16 characters.",
+          : "Nickname must be 3–16 characters.",
       NICKNAME_INVALID_CHARACTERS:
         locale === "ka"
           ? "დასაშვებია მხოლოდ ლათინური ასოები, ციფრები და ქვედა ტირე (_)."
-          : locale === "ru"
-            ? "Разрешены только латинские буквы, цифры и подчёркивание (_)."
-            : "Only English letters, numbers, and underscores (_) are allowed.",
+          : "Only English letters, numbers, and underscores (_) are allowed.",
       NICKNAME_RESERVED:
         locale === "ka"
           ? "ეს ნიკნეიმი დარეზერვებულია."
-          : locale === "ru"
-            ? "Этот никнейм зарезервирован."
-            : "This nickname is reserved.",
+          : "This nickname is reserved.",
       PASSWORD_MISMATCH: t.auth.errors.mismatch,
       TERMS_REQUIRED: t.auth.errors.terms,
       RATE_LIMITED:
         locale === "ka"
           ? "ზედმეტად ბევრი მცდელობა. სცადეთ 1 წუთში."
-          : locale === "ru"
-            ? "Слишком много попыток. Повторите через минуту."
-            : "Too many attempts. Please wait a minute.",
+          : "Too many attempts. Please wait a minute.",
       BACKEND_NOT_CONFIGURED:
         locale === "ka"
           ? "Supabase ჯერ არ არის დაკონფიგურირებული (.env.local)."
-          : locale === "ru"
-            ? "Supabase ещё не настроен (.env.local)."
-            : "Supabase environment variables are missing in .env.local / Vercel.",
+          : "Supabase environment variables are missing in .env.local / Vercel.",
     };
     return map[code] || fallback || code;
   };
@@ -112,9 +98,7 @@ export default function AuthModal() {
       setInfoMessage(
         locale === "ka"
           ? "პაროლის აღდგენის ბმული გაიგზავნა თქვენს ელ-ფოსტაზე."
-          : locale === "ru"
-            ? "Ссылка для сброса пароля отправлена на ваш email."
-            : "Password reset link has been sent to your email."
+          : "Password reset link has been sent to your email."
       );
       return;
     }
@@ -156,9 +140,7 @@ export default function AuthModal() {
       setError(
         locale === "ka"
           ? "პაროლი უნდა შეიცავდეს მინიმუმ 8 სიმბოლოს."
-          : locale === "ru"
-            ? "Пароль должен содержать минимум 8 символов."
-            : "Password must be at least 8 characters."
+          : "Password must be at least 8 characters."
       );
       return;
     }
@@ -194,9 +176,7 @@ export default function AuthModal() {
       setInfoMessage(
         locale === "ka"
           ? "რეგისტრაცია წარმატებულია! გთხოვთ დაადასტუროთ თქვენი ელ-ფოსტა შესვლამდე."
-          : locale === "ru"
-            ? "Регистрация успешна! Подтвердите email перед входом."
-            : "Account created! Please check your email and verify your address before signing in."
+          : "Account created! Please check your email and verify your address before signing in."
       );
       return;
     }
@@ -289,9 +269,7 @@ export default function AuthModal() {
                 {forgotMode
                   ? locale === "ka"
                     ? "პაროლის აღდგენა"
-                    : locale === "ru"
-                      ? "Сброс пароля"
-                      : "Reset Password"
+                    : "Reset Password"
                   : authModal === "login"
                     ? t.auth.loginTitle
                     : t.auth.registerTitle}
@@ -428,9 +406,7 @@ export default function AuthModal() {
                 {forgotMode
                   ? locale === "ka"
                     ? "ბმულის გაგზავნა"
-                    : locale === "ru"
-                      ? "Отправить ссылку"
-                      : "Send Reset Link"
+                    : "Send Reset Link"
                   : authModal === "login"
                     ? t.auth.submitLogin
                     : t.auth.submitRegister}
@@ -450,14 +426,10 @@ export default function AuthModal() {
                     {forgotMode
                       ? locale === "ka"
                         ? "უკან შესვლაზე"
-                        : locale === "ru"
-                          ? "Назад ко входу"
-                          : "Back to Login"
+                        : "Back to Login"
                       : locale === "ka"
                         ? "დაგავიწყდა პაროლი?"
-                        : locale === "ru"
-                          ? "Забыли пароль?"
-                          : "Forgot password?"}
+                        : "Forgot password?"}
                   </button>
                 </div>
               )}

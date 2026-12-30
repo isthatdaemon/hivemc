@@ -244,7 +244,7 @@ export default function NewsCmsPanel() {
                 {a.imageUrl && <img src={a.imageUrl} alt={a.titleKa} className="h-11 w-16 rounded-lg object-cover border border-white/10" />}
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-white">{locale === "ka" ? a.titleKa : locale === "ru" ? (a.titleRu || a.titleKa) : (a.titleEn || a.titleKa)}</span>
+                    <span className="font-bold text-white">{locale === "ka" ? a.titleKa : (a.titleEn || a.titleKa)}</span>
                     {a.isFeatured && <Star className="h-3.5 w-3.5 text-[#FFB800] fill-[#FFB800]" />}
                     <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${a.isPublished ? "bg-emerald-500/15 text-emerald-400" : "bg-zinc-500/20 text-zinc-400"}`}>
                       {a.isPublished ? c.publish : c.draft}

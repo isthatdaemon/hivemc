@@ -126,19 +126,16 @@ export default function HomePage() {
 
   const getServerDesc = (s: LiveServer) => {
     if (locale === "en") return s.descriptionEn || s.descriptionKa;
-    if (locale === "ru") return s.descriptionRu || s.descriptionKa;
     return s.descriptionKa || s.descriptionEn;
   };
 
   const getNewsTitle = (n: LiveNewsArticle) => {
     if (locale === "en") return n.titleEn || n.titleKa;
-    if (locale === "ru") return n.titleRu || n.titleKa;
     return n.titleKa || n.titleEn;
   };
 
   const getNewsExcerpt = (n: LiveNewsArticle) => {
     if (locale === "en") return n.excerptEn || n.excerptKa;
-    if (locale === "ru") return n.excerptRu || n.excerptKa;
     return n.excerptKa || n.excerptEn;
   };
 
@@ -150,14 +147,14 @@ export default function HomePage() {
   const getStatusMeta = (status: string) => {
     if (status === "maintenance") {
       return {
-        label: locale === "ka" ? "მოვლა-პატრონობა" : locale === "ru" ? "Тех. работы" : "Maintenance",
+        label: locale === "ka" ? "მოვლა-პატრონობა" : "Maintenance",
         color: "#FFB800",
         dotClass: "bg-[#FFB800]",
       };
     }
     if (status === "offline") {
       return {
-        label: locale === "ka" ? "ოფლაინ" : locale === "ru" ? "Офлайн" : "Offline",
+        label: locale === "ka" ? "ოფლაინ" : "Offline",
         color: "#EF4444",
         dotClass: "bg-[#EF4444]",
       };
@@ -213,16 +210,12 @@ export default function HomePage() {
   const emptyServersText =
     locale === "ka"
       ? "ამჟამად ხილული სერვერები არ არის."
-      : locale === "ru"
-        ? "В настоящее время нет доступных серверов."
-        : "No servers are currently visible.";
+      : "No servers are currently visible.";
 
   const emptyNewsText =
     locale === "ka"
       ? "ამჟამად გამოქვეყნებული სიახლეები არ არის."
-      : locale === "ru"
-        ? "Опубликованных новостей пока нет."
-        : "No published news articles yet.";
+      : "No published news articles yet.";
 
   return (
     <div className="honeycomb-bg">

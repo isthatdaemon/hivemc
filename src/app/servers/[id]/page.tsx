@@ -61,16 +61,15 @@ export default function ServerDetailPage() {
 
   const getDesc = (s: LiveServer) => {
     if (locale === "en") return s.descriptionEn || s.descriptionKa;
-    if (locale === "ru") return s.descriptionRu || s.descriptionKa;
     return s.descriptionKa || s.descriptionEn;
   };
 
   const getStatusLabel = (status: string) => {
     if (status === "maintenance") {
-      return locale === "ka" ? "მოვლა-პატრონობა" : locale === "ru" ? "Тех. работы" : "Maintenance";
+      return locale === "ka" ? "მოვლა-პატრონობა" : "Maintenance";
     }
     if (status === "offline") {
-      return locale === "ka" ? "ოფლაინ" : locale === "ru" ? "Офлайн" : "Offline";
+      return locale === "ka" ? "ოფლაინ" : "Offline";
     }
     return t.servers.online;
   };
@@ -100,9 +99,7 @@ export default function ServerDetailPage() {
             ? error
             : locale === "ka"
               ? "სერვერი ვერ მოიძებნა"
-              : locale === "ru"
-                ? "Сервер не найден"
-                : "Server not found"}
+              : "Server not found"}
         </h1>
         <Link href="/servers" className="inline-flex items-center gap-2 text-sm font-semibold text-[#FFB800] hover:underline">
           <ArrowLeft className="h-4 w-4" /> {t.servers.backToServers}
@@ -178,7 +175,7 @@ export default function ServerDetailPage() {
         <div className="rounded-2xl border border-white/10 bg-[#18181B] p-5 space-y-2">
           <div className="flex items-center gap-2 text-xs font-semibold text-zinc-400">
             <Cpu className="h-4 w-4 text-[#FFB800]" />
-            {locale === "ka" ? "მოდლოადერი" : locale === "ru" ? "Модлоадер" : "Modloader"}
+            {locale === "ka" ? "მოდლოადერი" : "Modloader"}
           </div>
           <p className="text-2xl font-extrabold text-white">{srv.modloader}</p>
         </div>
@@ -189,9 +186,7 @@ export default function ServerDetailPage() {
         <p className="text-sm text-zinc-300">
           {locale === "ka"
             ? "ჩამოტვირთეთ Hive Modded MC ლაუნჩერი, აირჩიეთ ეს სერვერი და დააჭირეთ თამაშის ღილაკს."
-            : locale === "ru"
-              ? "Скачайте лаунчер Hive Modded MC, выберите этот сервер и нажмите «Играть»."
-              : "Download the Hive Modded MC launcher, select this server, and click Play."}
+            : "Download the Hive Modded MC launcher, select this server, and click Play."}
         </p>
         <Link href="/how-to-play" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#FFB800] hover:underline">
           {t.hero.startPlaying} →

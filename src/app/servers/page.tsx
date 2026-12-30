@@ -56,7 +56,7 @@ export default function ServersPage() {
   }, []);
 
   const getDesc = (s: LiveServer) =>
-    locale === "ka" ? s.descriptionKa : locale === "ru" ? (s.descriptionRu || s.descriptionKa) : (s.descriptionEn || s.descriptionKa);
+    locale === "ka" ? s.descriptionKa : (s.descriptionEn || s.descriptionKa);
 
   const statusColor = (status: string) =>
     status === "online"
@@ -86,8 +86,6 @@ export default function ServersPage() {
         <div className="rounded-2xl border border-white/10 bg-[#18181B] p-12 text-center text-sm text-zinc-400">
           {locale === "ka"
             ? "ამჟამად ხელმისაწვდომი სერვერები არ არის."
-            : locale === "ru"
-            ? "Сейчас нет доступных серверов."
             : "No servers are currently visible."}
         </div>
       ) : (
@@ -121,7 +119,7 @@ export default function ServersPage() {
                     href="/how-to-play"
                     className="inline-flex items-center gap-1 font-bold text-[#FFB800] hover:underline"
                   >
-                    {locale === "ka" ? "შესვლა" : locale === "ru" ? "Как зайти" : "How to Join"}
+                    {locale === "ka" ? "შესვლა" : "How to Join"}
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>

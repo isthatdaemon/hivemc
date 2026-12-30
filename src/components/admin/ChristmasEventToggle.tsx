@@ -14,12 +14,10 @@ export default function ChristmasEventToggle() {
   const label =
     locale === "ka"
       ? "საშობაო ივენთი"
-      : locale === "ru"
-        ? "Новогодний режим"
-        : "Christmas Event";
+      : "Christmas Event";
 
-  const onText = locale === "ka" ? "ჩართულია" : locale === "ru" ? "Вкл" : "ON";
-  const offText = locale === "ka" ? "გამორთულია" : locale === "ru" ? "Выкл" : "OFF";
+  const onText = locale === "ka" ? "ჩართულია" : "ON";
+  const offText = locale === "ka" ? "გამორთულია" : "OFF";
 
   const handleToggle = async () => {
     if (saving) return;
@@ -36,14 +34,10 @@ export default function ChristmasEventToggle() {
         next
           ? locale === "ka"
             ? "საშობაო ივენთი ჩაირთო!"
-            : locale === "ru"
-              ? "Новогодние украшения включены!"
-              : "Christmas Event enabled across the website!"
+            : "Christmas Event enabled across the website!"
           : locale === "ka"
             ? "საშობაო ივენთი გამოირთო."
-            : locale === "ru"
-              ? "Новогодние украшения выключены."
-              : "Christmas Event disabled. Original theme restored.",
+            : "Christmas Event disabled. Original theme restored.",
         "success"
       );
     } catch (err) {

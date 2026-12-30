@@ -59,9 +59,9 @@ export default function NewsPage() {
   }, []);
 
   const getTitle = (a: LiveNewsArticle) =>
-    locale === "ka" ? a.titleKa : locale === "ru" ? (a.titleRu || a.titleKa) : (a.titleEn || a.titleKa);
+    locale === "ka" ? a.titleKa : (a.titleEn || a.titleKa);
   const getExcerpt = (a: LiveNewsArticle) =>
-    locale === "ka" ? a.excerptKa : locale === "ru" ? (a.excerptRu || a.excerptKa) : (a.excerptEn || a.excerptKa);
+    locale === "ka" ? a.excerptKa : (a.excerptEn || a.excerptKa);
 
   const filtered = articles.filter((a) => category === "all" || a.category === category);
 
@@ -102,8 +102,6 @@ export default function NewsPage() {
         <div className="rounded-2xl border border-white/10 bg-[#18181B] p-12 text-center text-sm text-zinc-400">
           {locale === "ka"
             ? "სიახლეები ჯერ არ არის გამოქვეყნებული."
-            : locale === "ru"
-            ? "Новости пока не опубликованы."
             : "No published news articles yet."}
         </div>
       ) : (

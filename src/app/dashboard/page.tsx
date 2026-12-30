@@ -260,7 +260,7 @@ export default function DashboardPage() {
     { id: "security", label: d.tabs.security, icon: Shield },
     { id: "balance", label: d.tabs.balance, icon: Coins },
     { id: "purchases", label: d.tabs.purchases, icon: History },
-    { id: "notifications", label: locale === "ka" ? "შეტყობინებები" : locale === "ru" ? "Уведомления" : "Notifications", icon: Bell },
+    { id: "notifications", label: locale === "ka" ? "შეტყობინებები" : "Notifications", icon: Bell },
   ];
 
   return (

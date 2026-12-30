@@ -273,8 +273,8 @@ export default function AdminDashboardPage() {
     { key: "store", label: t.admin.tabs.store, icon: ShoppingBag, perm: "store.manage" },
     { key: "analytics", label: locale === "ka" ? "მაღაზიის ანალიტიკა" : "Store Analytics", icon: BarChart3, perm: "store.manage" },
     { key: "discord", label: locale === "ka" ? "Discord" : "Discord Settings", icon: MessageSquare, perm: "servers.manage" },
-    { key: "deliveries", label: locale === "ka" ? "მიწოდებები" : locale === "ru" ? "Доставки" : "Deliveries", icon: PackageCheck, perm: "store.manage" },
-    { key: "notifications", label: locale === "ka" ? "შეტყობინებები" : locale === "ru" ? "Уведомления" : "Notifications", icon: Bell, perm: "news.manage" },
+    { key: "deliveries", label: locale === "ka" ? "მიწოდებები" : "Deliveries", icon: PackageCheck, perm: "store.manage" },
+    { key: "notifications", label: locale === "ka" ? "შეტყობინებები" : "Notifications", icon: Bell, perm: "news.manage" },
     { key: "news", label: t.admin.tabs.news, icon: Newspaper, perm: "news.manage" },
     { key: "audit", label: t.admin.tabs.audit, icon: ScrollText, perm: "audit.view" },
   ];

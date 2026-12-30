@@ -55,7 +55,7 @@ function getCategoryIcon(category: NotificationCategory) {
 
 function relativeTime(iso: string, locale: string): string {
   const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
-  if (diffSec < 60) return locale === "ka" ? "ახლახან" : locale === "ru" ? "только что" : "just now";
+  if (diffSec < 60) return locale === "ka" ? "ახლახან" : "just now";
   const diffMin = Math.floor(diffSec / 60);
   if (diffMin < 60) return `${diffMin}m`;
   const diffHr = Math.floor(diffMin / 60);
@@ -123,9 +123,9 @@ export default function NotificationBell() {
   if (!user) return null;
 
   const titleFor = (n: NotificationItem) =>
-    locale === "ka" ? n.titleKa : locale === "ru" ? n.titleRu : n.titleEn;
+    locale === "ka" ? n.titleKa : n.titleEn;
   const msgFor = (n: NotificationItem) =>
-    locale === "ka" ? n.messageKa : locale === "ru" ? n.messageRu : n.messageEn;
+    locale === "ka" ? n.messageKa : n.messageEn;
 
   const handleOpenItem = async (n: NotificationItem) => {
     if (!n.isRead) {
@@ -146,10 +146,10 @@ export default function NotificationBell() {
   };
 
   const labels = {
-    title: locale === "ka" ? "შეტყობინებები" : locale === "ru" ? "Уведомления" : "Notifications",
-    markAll: locale === "ka" ? "ყველას წაკითხვა" : locale === "ru" ? "Прочитать все" : "Mark all read",
-    empty: locale === "ka" ? "შეტყობინებები არ არის" : locale === "ru" ? "Нет уведомлений" : "No notifications yet",
-    viewAll: locale === "ka" ? "ყველას ნახვა" : locale === "ru" ? "Посмотреть все" : "View all notifications",
+    title: locale === "ka" ? "შეტყობინებები" : "Notifications",
+    markAll: locale === "ka" ? "ყველას წაკითხვა" : "Mark all read",
+    empty: locale === "ka" ? "შეტყობინებები არ არის" : "No notifications yet",
+    viewAll: locale === "ka" ? "ყველას ნახვა" : "View all notifications",
   };
 
   return (

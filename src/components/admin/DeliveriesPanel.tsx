@@ -66,8 +66,6 @@ export default function DeliveriesPanel() {
     const promptMsg =
       locale === "ka"
         ? `სტატუსის შეცვლა -> ${newStatus}. შეიყვანეთ მიზეზი (სავალდებულოა):`
-        : locale === "ru"
-        ? `Смена статуса -> ${newStatus}. Укажите причину (обязательно):`
         : `Change status to ${newStatus}. Enter reason (required):`;
     const reason = prompt(promptMsg);
     if (!reason || reason.trim().length < 2) return;

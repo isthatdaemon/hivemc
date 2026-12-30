@@ -60,14 +60,14 @@ export default function NewsDetailPage() {
     );
   }
 
-  const title = locale === "ka" ? article.titleKa : locale === "ru" ? (article.titleRu || article.titleKa) : (article.titleEn || article.titleKa);
-  const content = locale === "ka" ? article.contentKa : locale === "ru" ? (article.contentRu || article.contentKa) : (article.contentEn || article.contentKa);
+  const title = locale === "ka" ? article.titleKa : (article.titleEn || article.titleKa);
+  const content = locale === "ka" ? article.contentKa : (article.contentEn || article.contentKa);
 
   return (
     <article className="mx-auto max-w-4xl px-4 py-12 sm:px-6 space-y-6">
       <Link href="/news" className="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-[#FFB800]">
         <ArrowLeft className="h-4 w-4" />
-        {locale === "ka" ? "სიახლეებზე დაბრუნება" : locale === "ru" ? "Назад к новостям" : "Back to News"}
+        {locale === "ka" ? "სიახლეებზე დაბრუნება" : "Back to News"}
       </Link>
 
       <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#18181B]">

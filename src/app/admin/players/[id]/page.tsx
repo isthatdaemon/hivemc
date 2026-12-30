@@ -224,7 +224,7 @@ export default function AdminPlayerDetailsPage() {
           className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs font-semibold text-zinc-200 hover:border-[#FFB800]/60 hover:text-[#FFB800]"
         >
           <ArrowLeft className="h-4 w-4" />
-          {locale === "ka" ? "ადმინ პანელზე დაბრუნება" : locale === "ru" ? "Назад в админ-панель" : "Back to Admin Dashboard"}
+          {locale === "ka" ? "ადმინ პანელზე დაბრუნება" : "Back to Admin Dashboard"}
         </Link>
       </div>
 

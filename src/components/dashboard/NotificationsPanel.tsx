@@ -59,8 +59,6 @@ export default function NotificationsPanel({ initialSelectedId }: { initialSelec
           res.message ||
             (locale === "ka"
               ? "შეტყობინებების ჩატვირთვა ვერ მოხერხდა."
-              : locale === "ru"
-              ? "Не удалось загрузить уведомления."
               : "Failed to load notifications.")
         );
         setItems([]);
@@ -112,9 +110,9 @@ export default function NotificationsPanel({ initialSelectedId }: { initialSelec
   }, [user, load]);
 
   const titleFor = (n: NotificationItem) =>
-    locale === "ka" ? n.titleKa : locale === "ru" ? n.titleRu : n.titleEn;
+    locale === "ka" ? n.titleKa : n.titleEn;
   const msgFor = (n: NotificationItem) =>
-    locale === "ka" ? n.messageKa : locale === "ru" ? n.messageRu : n.messageEn;
+    locale === "ka" ? n.messageKa : n.messageEn;
 
   const handleRead = async (n: NotificationItem) => {
     setSelected(n);
@@ -140,7 +138,7 @@ export default function NotificationsPanel({ initialSelectedId }: { initialSelec
   };
 
   const handleDeleteAll = async () => {
-    if (!confirm(locale === "ka" ? "წაიშალოს ყველა შეტყობინება?" : locale === "ru" ? "Удалить все уведомления?" : "Delete all notifications permanently?")) return;
+    if (!confirm(locale === "ka" ? "წაიშალოს ყველა შეტყობინება?" : "Delete all notifications permanently?")) return;
     const res = await deleteAllNotificationsAction();
     if (!res.ok) {
       pushToast(res.message || "Failed to delete all", "error");
@@ -172,7 +170,7 @@ export default function NotificationsPanel({ initialSelectedId }: { initialSelec
         <div className="flex items-center gap-2">
           <Bell className="h-5 w-5 text-[#FFB800]" />
           <h2 className="text-lg font-bold text-white">
-            {locale === "ka" ? "შეტყობინებები" : locale === "ru" ? "Уведомления" : "Notifications"}
+            {locale === "ka" ? "შეტყობინებები" : "Notifications"}
           </h2>
           {unreadCount > 0 && (
             <span className="rounded-full bg-[#FFB800]/20 px-2 py-0.5 text-xs font-bold text-[#FFB800]">
@@ -194,7 +192,7 @@ export default function NotificationsPanel({ initialSelectedId }: { initialSelec
               className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-400 hover:bg-rose-500/20 cursor-pointer"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              {locale === "ka" ? "ყველას წაშლა" : locale === "ru" ? "Удалить все" : "Delete All"}
+              {locale === "ka" ? "ყველას წაშლა" : "Delete All"}
             </button>
           )}
           {unreadCount > 0 && (
@@ -203,7 +201,7 @@ export default function NotificationsPanel({ initialSelectedId }: { initialSelec
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#FFB800]/40 bg-[#FFB800]/10 px-3 py-1.5 text-xs font-semibold text-[#FFB800] hover:bg-[#FFB800]/20 cursor-pointer"
             >
               <CheckCheck className="h-3.5 w-3.5" />
-              {locale === "ka" ? "ყველას წაკითხვა" : locale === "ru" ? "Прочитать все" : "Mark all read"}
+              {locale === "ka" ? "ყველას წაკითხვა" : "Mark all read"}
             </button>
           )}
         </div>
@@ -248,7 +246,7 @@ export default function NotificationsPanel({ initialSelectedId }: { initialSelec
           {loading ? (
             <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-white/10 bg-[#0D0D0F] py-12 text-xs text-zinc-400">
               <Loader2 className="h-6 w-6 animate-spin text-[#FFB800]" />
-              <span>{locale === "ka" ? "იტვირთება..." : locale === "ru" ? "Загрузка..." : "Loading notifications..."}</span>
+              <span>{locale === "ka" ? "იტვირთება..." : "Loading notifications..."}</span>
             </div>
           ) : errorMsg ? (
             <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 p-6 text-center text-xs text-rose-200">
@@ -258,12 +256,12 @@ export default function NotificationsPanel({ initialSelectedId }: { initialSelec
                 onClick={() => void load()}
                 className="rounded-lg bg-rose-500 px-3 py-1.5 text-xs font-bold text-white hover:brightness-110 cursor-pointer"
               >
-                {locale === "ka" ? "თავიდან ცდა" : locale === "ru" ? "Повторить" : "Retry"}
+                {locale === "ka" ? "თავიდან ცდა" : "Retry"}
               </button>
             </div>
           ) : items.length === 0 ? (
             <div className="rounded-xl border border-white/10 bg-[#0D0D0F] p-8 text-center text-sm text-zinc-500">
-              {locale === "ka" ? "შეტყობინებები არ მოიძებნა." : locale === "ru" ? "Уведомления не найдены." : "No notifications found."}
+              {locale === "ka" ? "შეტყობინებები არ მოიძებნა." : "No notifications found."}
             </div>
           ) : (
             items.map((n) => (
@@ -360,8 +358,6 @@ export default function NotificationsPanel({ initialSelectedId }: { initialSelec
             <p className="py-8 text-center text-xs text-zinc-500">
               {locale === "ka"
                 ? "დეტალების სანახავად აირჩიეთ შეტყობინება."
-                : locale === "ru"
-                ? "Выберите уведомление для просмотра."
                 : "Select a notification to view details."}
             </p>
           )}
