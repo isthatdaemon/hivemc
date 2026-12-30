@@ -68,7 +68,7 @@ export async function changeNicknameAction(
 }
 
 const SettingsSchema = z.object({
-  preferred_locale: z.enum(["ka", "en", "ru"]).optional(),
+  preferred_locale: z.enum(["en", "ka"]).optional(),
   email_notifications: z.boolean().optional(),
   security_alerts: z.boolean().optional(),
   marketing_emails: z.boolean().optional(),

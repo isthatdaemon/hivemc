@@ -754,7 +754,7 @@ export default function DashboardPage() {
               <div className="rounded-2xl border border-white/10 bg-[#18181B] p-4 sm:p-6 space-y-4">
                 <h2 className="text-lg font-extrabold text-white">{d.settings.preferencesTitle}</h2>
                 <div className="flex flex-wrap gap-2">
-                  {(["ka", "en", "ru"] as const).map((loc) => (
+                  {(["en", "ka"] as const).map((loc) => (
                     <button
                       key={loc}
                       onClick={() => setLocale(loc)}
