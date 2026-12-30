@@ -24,7 +24,6 @@ interface LiveServer {
   coverImageUrl: string | null;
   descriptionKa: string;
   descriptionEn: string;
-  descriptionRu: string;
 }
 
 interface LiveNewsArticle {
@@ -33,10 +32,8 @@ interface LiveNewsArticle {
   category: "updates" | "announcements" | "events" | "maintenance" | string;
   titleKa: string;
   titleEn: string;
-  titleRu: string;
   excerptKa: string;
   excerptEn: string;
-  excerptRu: string;
   imageUrl: string | null;
   publishedAt: string;
 }

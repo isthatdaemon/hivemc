@@ -94,10 +94,8 @@ export async function POST(request: Request) {
       priority: "normal",
       titleKa: "შენაძენი მიწოდებულია",
       titleEn: "Purchase Delivered",
-      titleRu: "Покупка доставлена",
       messageKa: `${delivery.item_name} წარმატებით ჩაირიცხა თქვენს Minecraft ანგარიშზე.`,
       messageEn: `${delivery.item_name} has been delivered to your Minecraft account.`,
-      messageRu: `${delivery.item_name} успешно доставлено на ваш Minecraft-аккаунт.`,
       linkUrl: "/dashboard?tab=notifications",
       createdByName: "Delivery System",
     });
@@ -137,10 +135,8 @@ export async function POST(request: Request) {
       priority: "high",
       titleKa: "მიწოდება ვერ მოხერხდა",
       titleEn: "Delivery Failed",
-      titleRu: "Ошибка доставки",
       messageKa: `${delivery.item_name}-ის მიწოდება ვერ მოხერხდა. გთხოვთ მიმართოთ მხარდაჭერას.`,
       messageEn: `Delivery of ${delivery.item_name} failed after multiple attempts. Staff will assist you.`,
-      messageRu: `Не удалось доставить ${delivery.item_name}. Администрация проверит заказ.`,
       linkUrl: "/dashboard?tab=notifications",
       createdByName: "Delivery System",
     });

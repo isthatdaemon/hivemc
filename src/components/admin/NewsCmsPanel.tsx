@@ -24,7 +24,6 @@ const L = {
     cat: "კატეგორია",
     titleKa: "სათაური (KA) *",
     titleEn: "სათაური (EN)",
-    titleRu: "სათაური (RU)",
     excerptKa: "მოკლე აღწერა (KA)",
     contentKa: "სტატიის ტექსტი (KA)",
     upload: "სურათის ატვირთვა",
@@ -48,7 +47,6 @@ const L = {
     cat: "Category",
     titleKa: "Title (KA) *",
     titleEn: "Title (EN)",
-    titleRu: "Title (RU)",
     excerptKa: "Excerpt (KA)",
     contentKa: "Content (KA)",
     upload: "Upload Cover Image",
@@ -60,35 +58,11 @@ const L = {
     draft: "Draft",
     empty: "No articles found.",
   },
-  ru: {
-    title: "Управление новостями",
-    add: "Новая статья",
-    edit: "Изменить",
-    save: "Сохранить",
-    cancel: "Отмена",
-    del: "Удалить",
-    confirmDel: "Удалить эту статью?",
-    slug: "Slug",
-    cat: "Категория",
-    titleKa: "Заголовок (KA) *",
-    titleEn: "Заголовок (EN)",
-    titleRu: "Заголовок (RU)",
-    excerptKa: "Краткое описание (KA)",
-    contentKa: "Текст статьи (KA)",
-    upload: "Загрузить обложку",
-    removeImg: "Удалить",
-    publish: "Опубликовано",
-    featured: "Избранное",
-    schedule: "Запланировать",
-    preview: "Предпросмотр",
-    draft: "Черновик",
-    empty: "Статей пока нет.",
-  },
 };
 
 export default function NewsCmsPanel() {
   const { locale, pushToast } = useApp();
-  const c = L[locale] || L.ka;
+  const c = L[locale] || L.en;
   const [articles, setArticles] = useState<AdminNewsItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<Partial<AdminNewsItem> | null>(null);
@@ -137,7 +111,6 @@ export default function NewsCmsPanel() {
       category: editing.category || "announcements",
       titleKa: editing.titleKa,
       titleEn: editing.titleEn,
-      titleRu: editing.titleRu,
       excerptKa: editing.excerptKa,
       contentKa: editing.contentKa,
       imageUrl: editing.imageUrl || null,
@@ -193,7 +166,6 @@ export default function NewsCmsPanel() {
           <div className="grid gap-2.5 sm:grid-cols-3">
             <input required value={editing.titleKa || ""} onChange={(e) => setEditing({ ...editing, titleKa: e.target.value })} placeholder={c.titleKa} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
             <input value={editing.titleEn || ""} onChange={(e) => setEditing({ ...editing, titleEn: e.target.value })} placeholder={c.titleEn} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
-            <input value={editing.titleRu || ""} onChange={(e) => setEditing({ ...editing, titleRu: e.target.value })} placeholder={c.titleRu} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
           </div>
           <input value={editing.excerptKa || ""} onChange={(e) => setEditing({ ...editing, excerptKa: e.target.value })} placeholder={c.excerptKa} className="w-full rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
           <textarea rows={4} value={editing.contentKa || ""} onChange={(e) => setEditing({ ...editing, contentKa: e.target.value })} placeholder={c.contentKa} className="w-full rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />

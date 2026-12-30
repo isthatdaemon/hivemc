@@ -296,10 +296,8 @@ export async function purchaseProductAction(
     priority: "normal",
     titleKa: "შენაძენი წარმატებულია",
     titleEn: "Purchase Successful",
-    titleRu: "Покупка успешна",
     messageKa: `თქვენ შეიძინეთ ${itemLabel} (${priceHC.toLocaleString()} HC). ნივთი ავტომატურად მოეწოდება სერვერზე.`,
     messageEn: `You purchased ${itemLabel} (${priceHC.toLocaleString()} HC). In-game delivery is queued.`,
-    messageRu: `Вы приобрели ${itemLabel} (${priceHC.toLocaleString()} HC). Доставка в игру поставлена в очередь.`,
     linkUrl: "/dashboard?tab=notifications",
     createdByName: "Hive Store",
   });

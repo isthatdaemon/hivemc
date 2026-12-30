@@ -154,7 +154,6 @@ export default function AdminDashboardPage() {
       category: string;
       nameKa: string;
       nameEn: string;
-      nameRu: string;
       priceHc: number;
       priceGel: number;
       isActive: boolean;
@@ -654,7 +653,6 @@ export default function AdminDashboardPage() {
                         category: newProduct.category,
                         nameKa: newProduct.nameKa,
                         nameEn: newProduct.nameKa,
-                        nameRu: newProduct.nameKa,
                         priceHc: Number(newProduct.priceHc),
                         priceGel: Number(newProduct.priceGel),
                         color: newProduct.color,

@@ -11,13 +11,10 @@ export interface LiveNewsArticle {
   category: "updates" | "announcements" | "events" | "maintenance";
   titleKa: string;
   titleEn: string;
-  titleRu: string;
   excerptKa: string;
   excerptEn: string;
-  excerptRu: string;
   contentKa: string;
   contentEn: string;
-  contentRu: string;
   imageUrl: string | null;
   authorName: string;
   isFeatured: boolean;

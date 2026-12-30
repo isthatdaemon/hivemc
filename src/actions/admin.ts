@@ -574,10 +574,8 @@ export async function revokePunishmentAction(punishmentId: string, reason?: stri
     priority: "normal",
     titleKa: "სასჯელი მოხსნილია",
     titleEn: "Punishment Revoked",
-    titleRu: "Наказание снято",
     messageKa: `თქვენი ${String(row.type).toUpperCase()} მოხსნილია ${guard.username}-ის მიერ. მიზეზი: ${cleanReason}`,
     messageEn: `Your ${String(row.type).toUpperCase()} was revoked by ${guard.username}. Reason: ${cleanReason}`,
-    messageRu: `Ваше наказание (${String(row.type).toUpperCase()}) снято администратором ${guard.username}. Причина: ${cleanReason}`,
     linkUrl: "/dashboard?tab=notifications",
     createdBy: guard.userId,
     createdByName: guard.username,
@@ -759,7 +757,6 @@ export interface AdminProductRow {
   rankId: string | null;
   nameKa: string;
   nameEn: string;
-  nameRu: string;
   descriptionKa: string;
   imageUrl: string | null;
   priceHc: number;
@@ -812,7 +809,6 @@ export async function listAdminProductsAction(): Promise<AdminResult<AdminProduc
       rankId: p.grants_rank_id ?? p.rank_id ?? null,
       nameKa: p.name_ka,
       nameEn: p.name_en,
-      nameRu: "",
       descriptionKa: p.description_ka || "",
       imageUrl: p.image_url || null,
       priceHc: Number(p.price_hc ?? 0),
@@ -894,7 +890,6 @@ export async function upsertProductAction(input: {
   rankId?: string | null;
   nameKa: string;
   nameEn: string;
-  nameRu: string;
   descriptionKa?: string;
   imageUrl?: string | null;
   priceHc: number;
@@ -1019,7 +1014,6 @@ export async function listAdminNewsAction(): Promise<
       category: string;
       titleKa: string;
       titleEn: string;
-      titleRu: string;
       excerptKa: string;
       contentKa: string;
       authorName: string;
@@ -1048,7 +1042,6 @@ export async function listAdminNewsAction(): Promise<
       category: n.category,
       titleKa: n.title_ka,
       titleEn: n.title_en,
-      titleRu: "",
       excerptKa: n.excerpt_ka,
       contentKa: n.content_ka,
       authorName: n.author_name,
@@ -1063,7 +1056,6 @@ export async function createNewsAction(input: {
   category: "updates" | "announcements" | "events" | "maintenance";
   titleKa: string;
   titleEn: string;
-  titleRu: string;
   excerptKa: string;
   contentKa: string;
 }): Promise<AdminResult> {

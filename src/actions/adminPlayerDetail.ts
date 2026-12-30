@@ -241,10 +241,8 @@ export async function adminResetPlayerCosmeticAction(input: {
     priority: "normal",
     titleKa: input.kind === "skin" ? "სკინი განულდა" : "კეიპი განულდა",
     titleEn: input.kind === "skin" ? "Skin Reset" : "Cape Reset",
-    titleRu: input.kind === "skin" ? "Скин сброшен" : "Плащ сброшен",
     messageKa: `ადმინისტრაციამ (${guard.username}) განულა თქვენი ${input.kind === "skin" ? "სკინი" : "კეიპი"}.`,
     messageEn: `Staff (${guard.username}) reset your ${input.kind}.`,
-    messageRu: `Администрация (${guard.username}) сбросила ваш ${input.kind === "skin" ? "скин" : "плащ"}.`,
     createdBy: guard.userId,
     createdByName: guard.username,
   });
@@ -284,16 +282,12 @@ export async function adminToggleSuspendPlayerAction(input: {
     priority: "high",
     titleKa: input.suspend ? "ანგარიში შეჩერებულია" : "ანგარიში აღდგენილია",
     titleEn: input.suspend ? "Account Suspended" : "Account Reactivated",
-    titleRu: input.suspend ? "Аккаунт приостановлен" : "Аккаунт восстановлен",
     messageKa: input.suspend
       ? `თქვენი ანგარიში შეჩერებულია. მიზეზი: ${input.reason || "წესების დარღვევა"}`
       : "თქვენი ანგარიში კვლავ აქტიურია.",
     messageEn: input.suspend
       ? `Your account has been suspended. Reason: ${input.reason || "Policy violation"}`
       : "Your account has been reactivated.",
-    messageRu: input.suspend
-      ? `Ваш аккаунт приостановлен. Причина: ${input.reason || "Нарушение правил"}`
-      : "Ваш аккаунт снова активен.",
     linkUrl: "/dashboard?tab=notifications",
     createdBy: guard.userId,
     createdByName: guard.username,
@@ -423,10 +417,8 @@ export async function adminSendGiftAction(input: {
     priority: "normal",
     titleKa: "თქვენ მიიღეთ საჩუქარი!",
     titleEn: "You Received a Gift!",
-    titleRu: "Вы получили подарок!",
     messageKa: `${guard.username}-მა გაჩუქათ ${input.itemName}${qty > 1 ? ` x${qty}` : ""}${input.message ? ` — "${input.message}"` : ""}.`,
     messageEn: `${guard.username} gifted you ${input.itemName}${qty > 1 ? ` x${qty}` : ""}${input.message ? ` — "${input.message}"` : ""}.`,
-    messageRu: `${guard.username} подарил вам ${input.itemName}${qty > 1 ? ` x${qty}` : ""}${input.message ? ` — "${input.message}"` : ""}.`,
     linkUrl: "/dashboard?tab=notifications",
     createdBy: guard.userId,
     createdByName: guard.username,

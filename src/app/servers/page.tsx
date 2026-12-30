@@ -19,7 +19,6 @@ export interface LiveServer {
   coverImageUrl: string | null;
   descriptionKa: string;
   descriptionEn: string;
-  descriptionRu: string;
 }
 
 export default function ServersPage() {

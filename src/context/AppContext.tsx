@@ -87,15 +87,29 @@ export function AppProvider({
     }
   }, []);
 
-  // Load saved locale (EN default; migrate legacy 'ru' -> 'en')
+  // Load the saved locale, migrating unsupported legacy preferences to English.
   useEffect(() => {
     try {
+      const currentUrl = new URL(window.location.href);
+      if (currentUrl.searchParams.get("lang") === "en") {
+        window.localStorage.setItem("hive_locale", "en");
+        setLocaleState("en");
+        document.documentElement.lang = "en";
+        currentUrl.searchParams.delete("lang");
+        window.history.replaceState(
+          window.history.state,
+          "",
+          `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`
+        );
+        return;
+      }
+
       const saved = window.localStorage.getItem("hive_locale");
       if (saved === "ka") {
         setLocaleState("ka");
         document.documentElement.lang = "ka";
       } else {
-        if (saved === "ru") {
+        if (saved !== "en") {
           window.localStorage.setItem("hive_locale", "en");
         }
         setLocaleState("en");

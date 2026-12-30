@@ -40,7 +40,6 @@ export async function GET() {
         coverImageUrl: s.cover_image_url || null,
         descriptionKa: s.description_ka || "",
         descriptionEn: s.description_en || "",
-        descriptionRu: "",
       }));
 
     return NextResponse.json(

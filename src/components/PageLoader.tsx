@@ -8,7 +8,6 @@ import { useApp } from "@/context/AppContext";
 const LOADING_LABELS = {
   ka: "იტვირთება...",
   en: "Loading...",
-  ru: "Загрузка...",
 } as const;
 
 export function BrandLoader({ label }: { label?: string }) {

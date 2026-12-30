@@ -8,7 +8,7 @@ type CookieToSet = {
   options: CookieOptions;
 };
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Redirect legacy Russian-language URLs (/ru or /ru/*) to English equivalents

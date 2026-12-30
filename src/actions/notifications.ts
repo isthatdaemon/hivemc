@@ -27,10 +27,8 @@ export interface NotificationItem {
   priority: NotificationPriority;
   titleKa: string;
   titleEn: string;
-  titleRu: string;
   messageKa: string;
   messageEn: string;
-  messageRu: string;
   linkUrl: string | null;
   createdByName: string;
   isRead: boolean;
@@ -57,10 +55,8 @@ export async function createNotification(params: {
   priority?: NotificationPriority;
   titleKa: string;
   titleEn?: string;
-  titleRu?: string;
   messageKa: string;
   messageEn?: string;
-  messageRu?: string;
   linkUrl?: string | null;
   createdBy?: string | null;
   createdByName?: string;
@@ -96,10 +92,8 @@ export async function createNotification(params: {
         priority: params.priority || "normal",
         title_ka: params.titleKa,
         title_en: params.titleEn || params.titleKa,
-        title_ru: params.titleRu || params.titleKa,
         message_ka: params.messageKa,
         message_en: params.messageEn || params.messageKa,
-        message_ru: params.messageRu || params.messageKa,
         link_url: params.linkUrl || null,
         target_type: targetType,
         target_value: params.targetValue || null,
@@ -156,7 +150,7 @@ export async function getMyNotificationsAction(params?: {
   const { data: allRows, error } = await admin
     .from("notification_recipients")
     .select(
-      "id, notification_id, is_read, read_at, created_at, notifications!inner(id, category, priority, title_ka, title_en, title_ru, message_ka, message_en, message_ru, link_url, created_by_name, scheduled_for)"
+      "id, notification_id, is_read, read_at, created_at, notifications!inner(id, category, priority, title_ka, title_en, message_ka, message_en, link_url, created_by_name, scheduled_for)"
     )
     .eq("user_id", userRes.user.id)
         .order("created_at", { ascending: false })
@@ -185,10 +179,8 @@ export async function getMyNotificationsAction(params?: {
       priority: n.priority as NotificationPriority,
       titleKa: n.title_ka,
       titleEn: n.title_en || n.title_ka,
-      titleRu: n.title_ru || n.title_ka,
       messageKa: n.message_ka,
       messageEn: n.message_en || n.message_ka,
-      messageRu: n.message_ru || n.message_ka,
       linkUrl: n.link_url || null,
       createdByName: n.created_by_name || "System",
       isRead: Boolean(row.is_read),
@@ -325,10 +317,8 @@ const AdminSendNotificationSchema = z.object({
   priority: z.enum(["low", "normal", "high", "urgent"]).default("normal"),
   titleKa: z.string().min(2).max(160),
   titleEn: z.string().max(160).optional(),
-  titleRu: z.string().max(160).optional(),
   messageKa: z.string().min(2).max(2000),
   messageEn: z.string().max(2000).optional(),
-  messageRu: z.string().max(2000).optional(),
   linkUrl: z.string().max(300).optional().nullable(),
   scheduledFor: z.string().optional().nullable(),
 });
@@ -370,10 +360,8 @@ export async function adminSendNotificationAction(
     priority: d.priority,
     titleKa: d.titleKa,
     titleEn: d.titleEn,
-    titleRu: d.titleRu,
     messageKa: d.messageKa,
     messageEn: d.messageEn,
-    messageRu: d.messageRu,
     linkUrl: safeLink,
     createdBy: guard.userId,
     createdByName: guard.username,

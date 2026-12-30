@@ -39,24 +39,12 @@ const COPY = {
     cta: "Join Discord",
     close: "Close",
   },
-  ru: {
-    aria: "Сообщество Discord",
-    title: "Hive Modded MC — Discord",
-    desc: "Присоединяйтесь к нашему официальному Discord-серверу для быстрой поддержки и свежих новостей.",
-    items: [
-      { icon: LifeBuoy, title: "Поддержка", text: "Откройте тикет по вопросам аккаунта, покупок или подключения." },
-      { icon: Bug, title: "Отчёты об ошибках", text: "Сообщайте команде о любых багах игры, лаунчера или сайта." },
-      { icon: Megaphone, title: "Новости и ивенты", text: "Узнавайте первыми об обновлениях модпака, патчах и событиях." },
-    ],
-    cta: "Войти в Discord",
-    close: "Закрыть",
-  },
 };
 
 export default function FloatingSupportButton() {
   const { locale, discordUrl } = useApp();
   const [open, setOpen] = useState(false);
-  const c = COPY[locale] || COPY.ka;
+  const c = COPY[locale] || COPY.en;
 
   useEffect(() => {
     const onEsc = (e: KeyboardEvent) => {

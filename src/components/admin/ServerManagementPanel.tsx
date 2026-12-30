@@ -34,7 +34,6 @@ const L = {
     upload: "სურათის ატვირთვა",
     descKa: "აღწერა (KA)",
     descEn: "აღწერა (EN)",
-    descRu: "აღწერა (RU)",
     visible: "ხილული საიტზე",
     hidden: "დამალული",
     empty: "სერვერები არ მოიძებნა.",
@@ -64,43 +63,12 @@ const L = {
     upload: "Upload Image",
     descKa: "Description (KA)",
     descEn: "Description (EN)",
-    descRu: "Description (RU)",
     visible: "Visible",
     hidden: "Hidden",
     empty: "No servers found.",
     online: "Online",
     offline: "Offline",
     maintenance: "Maintenance",
-  },
-  ru: {
-    title: "Управление серверами",
-    add: "Добавить сервер",
-    edit: "Изменить",
-    save: "Сохранить",
-    cancel: "Отмена",
-    del: "Удалить",
-    confirmDel: "Удалить этот сервер?",
-    id: "ID сервера",
-    name: "Название",
-    modpack: "Модпак",
-    version: "Версия Minecraft",
-    modloader: "Загрузчик модов",
-    status: "Статус",
-    maxPlayers: "Макс. игроков",
-    order: "Порядок",
-    host: "Адрес подключения (только админам)",
-    manifest: "Manifest URL",
-    cover: "Обложка",
-    upload: "Загрузить фото",
-    descKa: "Описание (KA)",
-    descEn: "Описание (EN)",
-    descRu: "Описание (RU)",
-    visible: "Видимый",
-    hidden: "Скрытый",
-    empty: "Серверы не найдены.",
-    online: "Онлайн",
-    offline: "Офлайн",
-    maintenance: "Тех. работы",
   },
 };
 
@@ -119,7 +87,6 @@ const EMPTY_FORM: AdminServerItem = {
   coverImageUrl: "",
   descriptionKa: "",
   descriptionEn: "",
-  descriptionRu: "",
   isVisible: true,
   displayOrder: 0,
 };
@@ -235,7 +202,6 @@ export default function ServerManagementPanel() {
           <div className="grid gap-2.5 sm:grid-cols-3">
             <textarea rows={2} value={form.descriptionKa} onChange={(e) => setForm({ ...form, descriptionKa: e.target.value })} placeholder={c.descKa} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
             <textarea rows={2} value={form.descriptionEn} onChange={(e) => setForm({ ...form, descriptionEn: e.target.value })} placeholder={c.descEn} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
-            <textarea rows={2} value={form.descriptionRu} onChange={(e) => setForm({ ...form, descriptionRu: e.target.value })} placeholder={c.descRu} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <label className="inline-flex items-center gap-2 rounded-lg border border-dashed border-white/20 bg-[#18181B] px-3 py-1.5 text-xs text-zinc-300 cursor-pointer hover:border-[#FFB800]">

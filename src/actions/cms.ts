@@ -23,7 +23,6 @@ export interface AdminServerItem {
   coverImageUrl: string;
   descriptionKa: string;
   descriptionEn: string;
-  descriptionRu: string;
   isVisible: boolean;
   displayOrder: number;
 }
@@ -51,7 +50,6 @@ export async function listAdminServersCmsAction(): Promise<ActionResult<AdminSer
     coverImageUrl: s.cover_image_url || "",
     descriptionKa: s.description_ka || "",
     descriptionEn: s.description_en || "",
-    descriptionRu: "",
     isVisible: s.is_visible !== false,
     displayOrder: Number(s.display_order ?? 0),
   }));
@@ -72,7 +70,6 @@ export async function upsertServerCmsAction(input: {
   coverImageUrl?: string | null;
   descriptionKa?: string;
   descriptionEn?: string;
-  descriptionRu?: string;
   isVisible?: boolean;
   displayOrder?: number;
 }): Promise<ActionResult> {
@@ -151,13 +148,10 @@ export interface AdminNewsItem {
   category: "updates" | "announcements" | "events" | "maintenance";
   titleKa: string;
   titleEn: string;
-  titleRu: string;
   excerptKa: string;
   excerptEn: string;
-  excerptRu: string;
   contentKa: string;
   contentEn: string;
-  contentRu: string;
   imageUrl: string | null;
   authorName: string;
   isPublished: boolean;
@@ -187,13 +181,10 @@ export async function listAdminNewsCmsAction(): Promise<ActionResult<AdminNewsIt
       category: n.category,
       titleKa: n.title_ka,
       titleEn: n.title_en || "",
-      titleRu: "",
       excerptKa: n.excerpt_ka || "",
       excerptEn: n.excerpt_en || "",
-      excerptRu: "",
       contentKa: n.content_ka || "",
       contentEn: n.content_en || "",
-      contentRu: "",
       imageUrl: n.image_url || null,
       authorName: n.author_name || "Hive Team",
       isPublished: Boolean(n.is_published),
@@ -210,13 +201,10 @@ export async function upsertNewsCmsAction(input: {
   category: "updates" | "announcements" | "events" | "maintenance";
   titleKa: string;
   titleEn?: string;
-  titleRu?: string;
   excerptKa?: string;
   excerptEn?: string;
-  excerptRu?: string;
   contentKa?: string;
   contentEn?: string;
-  contentRu?: string;
   imageUrl?: string | null;
   isPublished: boolean;
   isFeatured?: boolean;
