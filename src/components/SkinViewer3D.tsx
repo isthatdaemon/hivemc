@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Maximize2, Minimize2, RotateCcw, Play, Wind, User } from "lucide-react";
+import { RotateCcw, Play, Wind, User } from "lucide-react";
 
 export type ViewerAnimation = "idle" | "walk" | "run" | "fly";
 export type SkinModel = "classic" | "slim";
@@ -94,7 +94,6 @@ export default function SkinViewer3D({
 
   const [animation, setAnimation] = useState<ViewerAnimation>("idle");
   const [showCape, setShowCape] = useState(true);
-  const [isFullscreen, setIsFullscreen] = useState(false);
   const [webglError, setWebglError] = useState(false);
 
   useEffect(() => {
@@ -179,14 +178,6 @@ export default function SkinViewer3D({
     viewerRef.current.controls.update();
   };
 
-  const toggleFullscreen = () => {
-    if (!containerRef.current) return;
-    if (!document.fullscreenElement) {
-      containerRef.current.requestFullscreen?.().then(() => setIsFullscreen(true)).catch(() => {});
-    } else {
-      document.exitFullscreen?.().then(() => setIsFullscreen(false)).catch(() => {});
-    }
-  };
 
   return (
     <div
@@ -249,16 +240,7 @@ export default function SkinViewer3D({
         >
           <RotateCcw className="h-3.5 w-3.5" />
         </button>
-
-        <button
-          type="button"
-          onClick={toggleFullscreen}
-          title="Fullscreen"
-          className="rounded-lg border border-white/10 bg-[#18181B] p-1.5 text-zinc-300 hover:text-[#FFB800] cursor-pointer"
-        >
-          {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-        </button>
-      </div>
+</div>
     </div>
   );
 }

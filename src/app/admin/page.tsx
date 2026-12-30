@@ -60,6 +60,9 @@ import AdminNotificationsPanel from "@/components/admin/AdminNotificationsPanel"
 import ServerManagementPanel from "@/components/admin/ServerManagementPanel";
 import NewsCmsPanel from "@/components/admin/NewsCmsPanel";
 import ChristmasEventToggle from "@/components/admin/ChristmasEventToggle";
+import StoreAnalyticsPanel from "@/components/admin/StoreAnalyticsPanel";
+import DiscordSettingsPanel from "@/components/admin/DiscordSettingsPanel";
+import { BarChart3, MessageSquare } from "lucide-react";
 
 type AdminTab =
   | "overview"
@@ -67,6 +70,8 @@ type AdminTab =
   | "roles"
   | "servers"
   | "store"
+  | "analytics"
+  | "discord"
   | "news"
   | "deliveries"
   | "notifications"
@@ -266,6 +271,8 @@ export default function AdminDashboardPage() {
     { key: "roles", label: t.admin.tabs.roles, icon: KeyRound, perm: "dashboard.access" },
     { key: "servers", label: t.admin.tabs.servers, icon: Server, perm: "servers.manage" },
     { key: "store", label: t.admin.tabs.store, icon: ShoppingBag, perm: "store.manage" },
+    { key: "analytics", label: locale === "ka" ? "მაღაზიის ანალიტიკა" : "Store Analytics", icon: BarChart3, perm: "store.manage" },
+    { key: "discord", label: locale === "ka" ? "Discord" : "Discord Settings", icon: MessageSquare, perm: "servers.manage" },
     { key: "deliveries", label: locale === "ka" ? "მიწოდებები" : locale === "ru" ? "Доставки" : "Deliveries", icon: PackageCheck, perm: "store.manage" },
     { key: "notifications", label: locale === "ka" ? "შეტყობინებები" : locale === "ru" ? "Уведомления" : "Notifications", icon: Bell, perm: "news.manage" },
     { key: "news", label: t.admin.tabs.news, icon: Newspaper, perm: "news.manage" },
@@ -602,6 +609,8 @@ export default function AdminDashboardPage() {
 
             {/* PUNISHMENTS */}
             {tab === "servers" && <ServerManagementPanel />}
+            {tab === "analytics" && <StoreAnalyticsPanel />}
+            {tab === "discord" && <DiscordSettingsPanel />}
 
             {tab === "store" && (
               <div className="space-y-5">

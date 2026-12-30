@@ -8,7 +8,7 @@ import { SITE_CONFIG } from "@/data/mockData";
 import type { Locale } from "@/types";
 
 export default function Footer() {
-  const { t, locale, setLocale, user } = useApp();
+  const { t, locale, setLocale, user, discordUrl } = useApp();
 
   return (
     <footer className="border-t border-white/10 bg-[#0A0A0C] text-zinc-400">
@@ -27,7 +27,7 @@ export default function Footer() {
             </Link>
             <p className="text-sm leading-relaxed">{t.footer.desc}</p>
             <div className="flex gap-1.5">
-              {(["ka", "en", "ru"] as Locale[]).map((loc) => (
+              {(["en", "ka"] as Locale[]).map((loc) => (
                 <button
                   key={loc}
                   onClick={() => setLocale(loc)}
@@ -69,7 +69,7 @@ export default function Footer() {
               <li>{SITE_CONFIG.email}</li>
               <li>
                 <a
-                  href={SITE_CONFIG.discordUrl}
+                  href={discordUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-[#8B9DFF] hover:underline"

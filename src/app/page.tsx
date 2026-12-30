@@ -9,6 +9,7 @@ import { useApp } from "@/context/AppContext";
 import { useChristmas } from "@/context/ChristmasContext";
 import { FestiveGifts } from "@/components/christmas/ChristmasDecorations";
 import { SITE_CONFIG } from "@/data/mockData";
+import AnimatedCounter from "@/components/AnimatedCounter";
 
 interface LiveServer {
   id: string;
@@ -41,7 +42,7 @@ interface LiveNewsArticle {
 }
 
 export default function HomePage() {
-  const { t, locale, pushToast } = useApp();
+  const { t, locale, pushToast, discordUrl } = useApp();
   const { christmasEnabled } = useChristmas();
 
   const [servers, setServers] = useState<LiveServer[]>([]);
@@ -51,15 +52,22 @@ export default function HomePage() {
   const [news, setNews] = useState<LiveNewsArticle[]>([]);
   const [newsLoading, setNewsLoading] = useState(true);
   const [newsError, setNewsError] = useState<string | null>(null);
+  const [liveStats, setLiveStats] = useState<{
+    registeredPlayers: number;
+    onlinePlayers: number;
+    serverCount: number;
+    discord: { url: string; memberCount: number | null; onlineCount: number | null; expired: boolean; error: string | null };
+  } | null>(null);
 
   useEffect(() => {
     let active = true;
 
     async function loadHomeData() {
       try {
-        const [srvRes, newsRes] = await Promise.all([
+        const [srvRes, newsRes, statsRes] = await Promise.all([
           fetch("/api/v1/servers", { cache: "no-store" }),
           fetch("/api/v1/news", { cache: "no-store" }),
+          fetch("/api/v1/stats/live", { cache: "no-store" }).catch(() => null),
         ]);
 
         if (active) {
@@ -88,6 +96,10 @@ export default function HomePage() {
             setNewsError("Failed to load news");
           }
           setNewsLoading(false);
+          if (statsRes && statsRes.ok) {
+            const stJson = await statsRes.json();
+            if (stJson?.ok && stJson.data) setLiveStats(stJson.data);
+          }
         }
       } catch (err) {
         if (active) {
@@ -107,10 +119,10 @@ export default function HomePage() {
   }, []);
 
   const totalOnline = serversLoading
-    ? SITE_CONFIG.stats.onlinePlayers
+    ? 0
     : servers.reduce((sum, s) => sum + (s.status === "online" ? s.playersOnline : 0), 0);
 
-  const serverCount = serversLoading ? SITE_CONFIG.stats.modpacks : servers.length;
+  const serverCount = serversLoading ? 0 : servers.length;
 
   const getServerDesc = (s: LiveServer) => {
     if (locale === "en") return s.descriptionEn || s.descriptionKa;
@@ -166,12 +178,36 @@ export default function HomePage() {
     { key: "admin", icon: Headphones, data: t.features.items.admin },
   ];
 
-  const stats = [
-    { label: t.stats.online, value: totalOnline, accent: "#22C55E" },
-    { label: t.stats.registered, value: SITE_CONFIG.stats.registeredPlayers.toLocaleString(), accent: "#FFB800" },
-    { label: t.stats.discord, value: SITE_CONFIG.stats.discordMembers.toLocaleString(), accent: "#8B9DFF" },
-    { label: t.stats.uptime, value: `${SITE_CONFIG.stats.uptime}%`, accent: "#FF8A00" },
-    { label: t.stats.modpacks, value: serverCount, accent: "#FFB800" },
+  const stats: Array<{ label: string; value: React.ReactNode; sub?: string; accent: string }> = [
+    {
+      label: t.stats.online,
+      value: <AnimatedCounter value={liveStats ? liveStats.onlinePlayers : totalOnline} />,
+      accent: "#22C55E",
+    },
+    {
+      label: t.stats.registered,
+      value: <AnimatedCounter value={liveStats?.registeredPlayers ?? 0} />,
+      accent: "#FFB800",
+    },
+    {
+      label: t.stats.discord,
+      value:
+        liveStats?.discord.memberCount !== null && liveStats?.discord.memberCount !== undefined ? (
+          <AnimatedCounter value={liveStats.discord.memberCount} />
+        ) : (
+          "—"
+        ),
+      sub:
+        liveStats?.discord.onlineCount !== null && liveStats?.discord.onlineCount !== undefined
+          ? `${liveStats.discord.onlineCount.toLocaleString()} ${locale === "ka" ? "ონლაინ" : "online"}`
+          : undefined,
+      accent: "#8B9DFF",
+    },
+    {
+      label: t.stats.modpacks,
+      value: <AnimatedCounter value={liveStats ? liveStats.serverCount : serverCount} />,
+      accent: "#FF8A00",
+    },
   ];
 
   const emptyServersText =
@@ -206,7 +242,7 @@ export default function HomePage() {
             <div className="flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-2 rounded-full border border-[#22C55E]/40 bg-[#22C55E]/10 px-3 py-1 text-xs font-semibold text-[#22C55E]">
                 <span className="h-2 w-2 rounded-full bg-[#22C55E] animate-pulse" />
-                {t.hero.badge} · {totalOnline} {t.hero.playersOnline}
+                {t.hero.badge} · {liveStats ? liveStats.onlinePlayers : totalOnline} {t.hero.playersOnline}
               </span>
               <span className="rounded-full border border-[#FFB800]/30 bg-[#FFB800]/10 px-3 py-1 text-xs font-medium text-[#FFB800]">
                 {t.hero.version}
@@ -270,13 +306,14 @@ export default function HomePage() {
 
       {/* Stats */}
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {stats.map((s) => (
             <div key={s.label} className="rounded-2xl border border-white/10 bg-[#18181B] p-5 text-center">
               <p className="text-2xl font-extrabold sm:text-3xl" style={{ color: s.accent }}>
                 {s.value}
               </p>
               <p className="mt-1 text-xs text-zinc-400">{s.label}</p>
+              {s.sub && <p className="mt-0.5 text-[11px] font-semibold text-[#22C55E]">{s.sub}</p>}
             </div>
           ))}
         </div>
@@ -471,7 +508,7 @@ export default function HomePage() {
                 className="hidden sm:block h-28 w-auto object-contain drop-shadow-[0_10px_22px_rgba(255,184,0,0.28)]"
               />
               <a
-                href={SITE_CONFIG.discordUrl}
+                href={discordUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="rounded-xl bg-[#5865F2] px-7 py-3.5 text-sm font-bold text-white shadow-lg hover:brightness-110 whitespace-nowrap"

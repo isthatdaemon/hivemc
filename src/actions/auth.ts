@@ -16,7 +16,7 @@ const RegisterSchema = z
     password: z.string().min(8).max(128),
     confirmPassword: z.string().min(8).max(128),
     acceptTerms: z.boolean(),
-    locale: z.enum(["ka", "en", "ru"]).default("ka"),
+    locale: z.enum(["en", "ka"]).default("en"),
   })
   .refine((d) => d.password === d.confirmPassword, {
     message: "PASSWORD_MISMATCH",
@@ -174,7 +174,7 @@ export async function forgotPasswordAction(email: string): Promise<ActionResult>
 
   const { siteUrl } = getPublicEnv();
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.trim().toLowerCase(), {
-    redirectTo: `${siteUrl}/dashboard?tab=security`,
+    redirectTo: `${siteUrl}/reset-password`,
   });
   if (error) return { ok: false, code: "RESET_FAILED", message: error.message };
   return { ok: true };
@@ -318,4 +318,66 @@ export async function getCurrentSessionUser() {
       status: (p.status === "pending" ? "pending" : "completed") as "completed" | "pending",
     })),
   };
+}
+
+export async function changePasswordWithCurrentAction(input: {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}): Promise<ActionResult> {
+  if (!input.currentPassword) return { ok: false, code: "MISSING_CURRENT", message: "Current password is required." };
+  if (input.newPassword.length < 8) return { ok: false, code: "PASSWORD_TOO_SHORT", message: "New password must be at least 8 characters." };
+  if (input.newPassword !== input.confirmPassword) return { ok: false, code: "PASSWORD_MISMATCH", message: "New passwords do not match." };
+  if (!isSupabaseConfigured()) return { ok: false, code: "BACKEND_NOT_CONFIGURED", message: "Supabase is not configured." };
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return { ok: false, code: "BACKEND_NOT_CONFIGURED" };
+
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user || !user.email) return { ok: false, code: "UNAUTHORIZED", message: "Please sign in again." };
+
+  // Verify current password first
+  const { error: verifyErr } = await supabase.auth.signInWithPassword({
+    email: user.email,
+    password: input.currentPassword,
+  });
+  if (verifyErr) {
+    return { ok: false, code: "INVALID_CURRENT_PASSWORD", message: "Current password is incorrect." };
+  }
+
+  const { error: updateErr } = await supabase.auth.updateUser({ password: input.newPassword });
+  if (updateErr) return { ok: false, code: "UPDATE_FAILED", message: updateErr.message };
+
+  const admin = createSupabaseAdminClient();
+  const now = new Date().toISOString();
+  await admin.from("launcher_sessions").update({ revoked_at: now }).eq("user_id", user.id).is("revoked_at", null);
+  await admin.from("game_sessions").update({ revoked_at: now }).eq("user_id", user.id).is("revoked_at", null);
+  await admin.from("audit_logs").insert({
+    user_id: user.id,
+    actor: "user",
+    action: "security.password_changed",
+    details: { verifiedCurrentPassword: true, revokedLauncherSessions: true },
+  });
+
+  return { ok: true };
+}
+
+export async function completePasswordRecoveryAction(): Promise<ActionResult> {
+  if (!isSupabaseConfigured()) return { ok: true };
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return { ok: true };
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { ok: true };
+
+  const admin = createSupabaseAdminClient();
+  const now = new Date().toISOString();
+  await admin.from("launcher_sessions").update({ revoked_at: now }).eq("user_id", user.id).is("revoked_at", null);
+  await admin.from("game_sessions").update({ revoked_at: now }).eq("user_id", user.id).is("revoked_at", null);
+  await admin.from("audit_logs").insert({
+    user_id: user.id,
+    actor: "user",
+    action: "security.password_recovered",
+    details: { revokedLauncherSessions: true },
+  });
+  return { ok: true };
 }

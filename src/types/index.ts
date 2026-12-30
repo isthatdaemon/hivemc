@@ -1,9 +1,8 @@
-export type Locale = "ka" | "en" | "ru";
+export type Locale = "en" | "ka";
 
 export type LocalizedText = {
-  ka: string;
   en: string;
-  ru: string;
+  ka: string;
 };
 
 export type ServerStatus = "online" | "offline" | "maintenance";

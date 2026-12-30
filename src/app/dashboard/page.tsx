@@ -42,6 +42,7 @@ import {
 } from "@/actions/assets";
 import { Bell } from "lucide-react";
 import NotificationsPanel from "@/components/dashboard/NotificationsPanel";
+import ChangePasswordForm from "@/components/dashboard/ChangePasswordForm";
 
 type DashTab =
   | "overview"
@@ -362,7 +363,7 @@ export default function DashboardPage() {
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 gap-2.5 xs:grid-cols-2 sm:grid-cols-3 sm:gap-3">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5 sm:gap-3">
                 <div className="rounded-xl border border-white/10 bg-[#0D0D0F] p-4">
                   <p className="text-[11px] text-zinc-500">{d.tabs.balance}</p>
                   <p className="mt-1 text-xl font-extrabold text-[#FFB800]">
@@ -373,13 +374,6 @@ export default function DashboardPage() {
                   <p className="text-[11px] text-zinc-500">{d.rank}</p>
                   <p className="mt-1 text-xl font-extrabold" style={{ color: user.rankColor }}>
                     {user.rank}
-                  </p>
-                </div>
-                <div className="rounded-xl border border-white/10 bg-[#0D0D0F] p-4">
-                  <p className="text-[11px] text-zinc-500">{d.playtime}</p>
-                  <p className="mt-1 text-xl font-extrabold text-white">
-                    {user.playtimeHours}
-                    {d.hours}
                   </p>
                 </div>
                 <div className="rounded-xl border border-white/10 bg-[#0D0D0F] p-4">
@@ -818,33 +812,7 @@ export default function DashboardPage() {
                 <h2 className="text-xl font-extrabold text-white flex items-center gap-2">
                   <KeyRound className="h-5 w-5 text-[#FFB800]" /> {d.changePassword}
                 </h2>
-                <p className="text-xs text-zinc-400">{d.security.passwordHint}</p>
-                <input
-                  type="password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder={d.security.passwordPlaceholder}
-                  className="w-full rounded-xl border border-white/10 bg-[#0D0D0F] px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#FFB800]"
-                />
-                {newPassword && (
-                  <div className="flex items-center gap-2">
-                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
-                      <div
-                        className="h-full bg-[#FFB800] transition-all"
-                        style={{ width: `${(pwStrength.score / 4) * 100}%` }}
-                      />
-                    </div>
-                    <span className="text-xs font-bold uppercase text-zinc-300">
-                      {pwStrength.label}
-                    </span>
-                  </div>
-                )}
-                <button
-                  onClick={() => pushToast(d.security.passwordToast, "info")}
-                  className="rounded-xl bg-[#FFB800] px-5 py-2.5 text-xs font-bold text-black hover:brightness-110 cursor-pointer"
-                >
-                  {d.security.updatePassword}
-                </button>
+                <ChangePasswordForm />
               </div>
 
               <div className="rounded-2xl border border-white/10 bg-[#18181B] p-6 space-y-3">

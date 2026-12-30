@@ -4,7 +4,7 @@ import "./globals.css";
 import { AppProvider } from "@/context/AppContext";
 import { ChristmasProvider } from "@/context/ChristmasContext";
 import { getCurrentSessionUser } from "@/actions/auth";
-import { getChristmasEventEnabled } from "@/actions/siteSettings";
+import { getChristmasEventEnabled, getDiscordInviteSetting, DEFAULT_DISCORD_INVITE } from "@/actions/siteSettings";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import AuthModal from "@/components/AuthModal";
@@ -60,14 +60,17 @@ export default async function RootLayout({
 }>) {
   let initialUser = null;
   let initialChristmas = false;
+  let initialDiscordUrl = DEFAULT_DISCORD_INVITE;
 
   try {
-    const [userRes, xmasRes] = await Promise.all([
+    const [userRes, xmasRes, discRes] = await Promise.all([
       getCurrentSessionUser(),
       getChristmasEventEnabled(),
+      getDiscordInviteSetting(),
     ]);
     initialUser = userRes;
     initialChristmas = xmasRes;
+    initialDiscordUrl = discRes.url;
   } catch {
     initialUser = null;
     initialChristmas = false;
@@ -75,12 +78,12 @@ export default async function RootLayout({
 
   return (
     <html
-      lang="ka"
+      lang="en"
       data-christmas={initialChristmas ? "true" : undefined}
       className={`${notoGeorgian.variable} ${inter.variable} ${pressStart.variable}`}
     >
       <body className="min-h-screen bg-[#0D0D0F] text-white antialiased">
-        <AppProvider initialUser={initialUser}>
+        <AppProvider initialUser={initialUser} initialDiscordUrl={initialDiscordUrl}>
           <ChristmasProvider initialEnabled={initialChristmas}>
             <Snowfall />
             <Navbar />

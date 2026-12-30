@@ -10,7 +10,7 @@ import type {
 
 export const SITE_CONFIG = {
   name: "Hive Modded MC",
-  discordUrl: "https://discord.gg/hivemodded",
+  discordUrl: "https://discord.gg/KJqF4MDw2",
   email: "support@hivemodded.ge",
   hcRate: 100, // 1 GEL = 100 HC
   launcherVersion: "v2.4.1",

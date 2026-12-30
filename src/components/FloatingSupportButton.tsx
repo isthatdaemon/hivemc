@@ -54,7 +54,7 @@ const COPY = {
 };
 
 export default function FloatingSupportButton() {
-  const { locale } = useApp();
+  const { locale, discordUrl } = useApp();
   const [open, setOpen] = useState(false);
   const c = COPY[locale] || COPY.ka;
 
@@ -134,7 +134,7 @@ export default function FloatingSupportButton() {
 
                 <div className="pt-2 flex gap-2">
                   <a
-                    href={SITE_CONFIG.discordUrl}
+                    href={discordUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#5865F2] py-3 text-sm font-bold text-white hover:brightness-110 transition"

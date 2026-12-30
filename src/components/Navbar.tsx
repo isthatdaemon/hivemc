@@ -35,9 +35,8 @@ import { SITE_CONFIG } from "@/data/mockData";
 import type { Locale } from "@/types";
 
 const LANGUAGES: { code: Locale; flag: string; name: string }[] = [
-  { code: "ka", flag: "🇬🇪", name: "ქართული" },
   { code: "en", flag: "🇬🇧", name: "English" },
-  { code: "ru", flag: "🇷🇺", name: "Русский" },
+  { code: "ka", flag: "🇬🇪", name: "ქართული" },
 ];
 
 function DiscordIcon({ className }: { className?: string }) {
@@ -49,7 +48,7 @@ function DiscordIcon({ className }: { className?: string }) {
 }
 
 export default function Navbar() {
-  const {t, locale, setLocale, user, logoutMock, setAuthModal, pushToast, activeSkinUrl, authLoading } = useApp();
+  const {t, locale, setLocale, user, discordUrl, logoutMock, setAuthModal, pushToast, activeSkinUrl, authLoading } = useApp();
   const pathname = usePathname();
   const { christmasEnabled } = useChristmas();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -393,7 +392,7 @@ export default function Navbar() {
                 {t.nav.faq}
               </Link>
               <a
-                href={SITE_CONFIG.discordUrl}
+                href={discordUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-[#8B9DFF]"

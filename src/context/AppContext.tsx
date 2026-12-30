@@ -4,16 +4,16 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import type { Locale, UserProfile, ToastMessage, PurchaseItemPreview } from "@/types";
 import { getCurrentSessionUser, logoutAction } from "@/actions/auth";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
-import ka from "@/locales/ka.json";
 import en from "@/locales/en.json";
-import ru from "@/locales/ru.json";
+import ka from "@/locales/ka.json";
 
-const DICTS = { ka, en, ru };
+const DICTS = { en, ka };
+const DEFAULT_DISCORD_URL = "https://discord.gg/KJqF4MDw2";
 
 interface AppContextValue {
   locale: Locale;
   setLocale: (loc: Locale) => void;
-  t: typeof ka;
+  t: typeof en;
   user: UserProfile | null;
   authLoading: boolean;
   refreshUser: () => Promise<UserProfile | null>;
@@ -28,20 +28,32 @@ interface AppContextValue {
   setActiveCapeUrl: (url: string | null) => void;
   authModal: "login" | "register" | null;
   setAuthModal: (mode: "login" | "register" | null) => void;
+  discordUrl: string;
+  setDiscordUrl: (url: string) => void;
   toasts: ToastMessage[];
   pushToast: (text: string, type?: ToastMessage["type"]) => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
 
-export function AppProvider({ children, initialUser }: { children: React.ReactNode; initialUser?: UserProfile | null }) {
-  const [locale, setLocaleState] = useState<Locale>("ka");
+export function AppProvider({
+  children,
+  initialUser,
+  initialDiscordUrl,
+}: {
+  children: React.ReactNode;
+  initialUser?: UserProfile | null;
+  initialDiscordUrl?: string;
+}) {
+  const [locale, setLocaleState] = useState<Locale>("en");
   const [user, setUser] = useState<UserProfile | null>(initialUser ?? null);
   const [authLoading, setAuthLoading] = useState<boolean>(initialUser === undefined);
   const [purchaseItem, setPurchaseItem] = useState<PurchaseItemPreview | null>(null);
   const [activeSkinUrl, setActiveSkinUrlState] = useState<string>(initialUser?.activeSkinUrl || "/images/default-skin.png");
   const [activeCapeUrl, setActiveCapeUrlState] = useState<string | null>(initialUser?.activeCapeUrl || null);
   const [authModal, setAuthModal] = useState<"login" | "register" | null>(null);
+  const [discordUrl, setDiscordUrl] = useState<string>(initialDiscordUrl || DEFAULT_DISCORD_URL);
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const setActiveSkinUrl = useCallback((url: string) => {
     setActiveSkinUrlState(url || "/images/default-skin.png");
@@ -49,7 +61,6 @@ export function AppProvider({ children, initialUser }: { children: React.ReactNo
   const setActiveCapeUrl = useCallback((url: string | null) => {
     setActiveCapeUrlState(url);
   }, []);
-  const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const pushToast = useCallback((text: string, type: ToastMessage["type"] = "success") => {
     const id = `${Date.now()}-${Math.random()}`;
@@ -76,23 +87,60 @@ export function AppProvider({ children, initialUser }: { children: React.ReactNo
     }
   }, []);
 
-  // Load saved locale
+  // Load saved locale (EN default; migrate legacy 'ru' -> 'en')
   useEffect(() => {
     try {
-      const saved = window.localStorage.getItem("hive_locale") as Locale | null;
-      if (saved && (saved === "ka" || saved === "en" || saved === "ru")) {
-        setLocaleState(saved);
-        document.documentElement.lang = saved;
+      const saved = window.localStorage.getItem("hive_locale");
+      if (saved === "ka") {
+        setLocaleState("ka");
+        document.documentElement.lang = "ka";
+      } else {
+        if (saved === "ru") {
+          window.localStorage.setItem("hive_locale", "en");
+        }
+        setLocaleState("en");
+        document.documentElement.lang = "en";
       }
     } catch {
       // Ignore storage errors
     }
   }, []);
 
+  // Keep Discord invite link synced in real time via Supabase Realtime
+  useEffect(() => {
+    const supabase = getSupabaseBrowserClient();
+    const channel = supabase
+      ? supabase
+          .channel("site-settings-discord")
+          .on(
+            "postgres_changes",
+            {
+              event: "*",
+              schema: "public",
+              table: "site_settings",
+              filter: "key=eq.discord_invite",
+            },
+            (payload: { new?: unknown }) => {
+              const nextVal = (payload.new as { value?: { url?: string } } | null)?.value;
+              if (nextVal?.url && typeof nextVal.url === "string") {
+                setDiscordUrl(nextVal.url);
+              }
+            }
+          )
+          .subscribe()
+      : null;
+
+    return () => {
+      if (supabase && channel) {
+        void supabase.removeChannel(channel);
+      }
+    };
+  }, []);
+
   // Hydrate REAL Supabase Auth session on page load & keep in sync on auth state changes
   useEffect(() => {
     if (initialUser === undefined) {
-      refreshUser();
+      void refreshUser();
     }
 
     const supabase = getSupabaseBrowserClient();
@@ -103,7 +151,7 @@ export function AppProvider({ children, initialUser }: { children: React.ReactNo
         setUser(null);
         setPurchaseItem(null);
       } else if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") {
-        refreshUser();
+        void refreshUser();
       }
     });
 
@@ -113,13 +161,14 @@ export function AppProvider({ children, initialUser }: { children: React.ReactNo
   }, [refreshUser, initialUser]);
 
   const setLocale = useCallback((loc: Locale) => {
-    setLocaleState(loc);
+    const safeLoc: Locale = loc === "ka" ? "ka" : "en";
+    setLocaleState(safeLoc);
     try {
-      window.localStorage.setItem("hive_locale", loc);
+      window.localStorage.setItem("hive_locale", safeLoc);
     } catch {
       // Ignore storage errors
     }
-    document.documentElement.lang = loc;
+    document.documentElement.lang = safeLoc;
   }, []);
 
   const logoutMock = useCallback(async () => {
@@ -134,14 +183,7 @@ export function AppProvider({ children, initialUser }: { children: React.ReactNo
     setActiveSkinUrlState("/images/default-skin.png");
     setActiveCapeUrlState(null);
     setPurchaseItem(null);
-    pushToast(
-      locale === "ka"
-        ? "გამოხვედით ანგარიშიდან"
-        : locale === "ru"
-          ? "Вы вышли из аккаунта"
-          : "Signed out",
-      "info"
-    );
+    pushToast(locale === "ka" ? "გამოხვედით ანგარიშიდან" : "Signed out", "info");
   }, [locale, pushToast]);
 
   const openPurchaseModal = useCallback(
@@ -161,9 +203,7 @@ export function AppProvider({ children, initialUser }: { children: React.ReactNo
       pushToast(
         locale === "ka"
           ? "რეალური გადახდის სისტემა დროებით გამორთულია."
-          : locale === "ru"
-            ? "Онлайн-оплата временно отключена до подключения провайдера."
-            : "Real-money top-ups are disabled until a payment provider is connected.",
+          : "Real-money top-ups are disabled until a payment provider is connected.",
         "info"
       );
     },
@@ -181,7 +221,6 @@ export function AppProvider({ children, initialUser }: { children: React.ReactNo
       pushToast(DICTS[locale].store.insufficient, "error");
       return false;
     }
-    // Live purchases are executed server-side via purchaseProductAction (atomic Postgres RPC)
     pushToast(DICTS[locale].store.purchaseSuccess, "info");
     setPurchaseItem(null);
     return true;
@@ -207,6 +246,8 @@ export function AppProvider({ children, initialUser }: { children: React.ReactNo
         setActiveCapeUrl,
         authModal,
         setAuthModal,
+        discordUrl,
+        setDiscordUrl,
         toasts,
         pushToast,
       }}

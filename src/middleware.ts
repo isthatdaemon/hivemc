@@ -9,10 +9,20 @@ type CookieToSet = {
 };
 
 export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  // Redirect legacy Russian-language URLs (/ru or /ru/*) to English equivalents
+  if (pathname === "/ru" || pathname.startsWith("/ru/")) {
+    const redirectUrl = request.nextUrl.clone();
+    const stripped = pathname.replace(/^\/ru(?=\/|$)/, "");
+    redirectUrl.pathname = stripped || "/";
+    redirectUrl.searchParams.set("lang", "en");
+    return NextResponse.redirect(redirectUrl, 308);
+  }
+
   const { supabaseUrl, supabasePublishableKey, isSupabaseConfigured } = getPublicEnv();
   let response = NextResponse.next({ request });
 
-  // If Supabase is not configured yet (local UI preview), allow requests cleanly
   if (!isSupabaseConfigured) {
     return response;
   }
@@ -36,8 +46,7 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // Protect dashboard route when Supabase is active
-  if (request.nextUrl.pathname.startsWith("/dashboard") && !user) {
+  if (pathname.startsWith("/dashboard") && !user) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = "/";
     redirectUrl.searchParams.set("auth", "login");
