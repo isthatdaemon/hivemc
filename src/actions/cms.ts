@@ -12,18 +12,27 @@ export interface AdminServerItem {
   id: string;
   name: string;
   modpack: string;
+  modpackVersion: string;
   version: string;
   modloader: string;
+  loaderVersion: string;
   status: "online" | "offline" | "maintenance";
   playersOnline: number;
   playersMax: number;
   tps: number;
+  minRamGb: number;
+  recRamGb: number;
   serverHost: string;
+  serverPort: number;
+  autoConnect: boolean;
   manifestUrl: string;
+  manifestVersion: string;
+  manifestUpdatedAt: string | null;
   coverImageUrl: string;
   descriptionKa: string;
   descriptionEn: string;
   isVisible: boolean;
+  isEnabled: boolean;
   displayOrder: number;
 }
 
@@ -39,18 +48,27 @@ export async function listAdminServersCmsAction(): Promise<ActionResult<AdminSer
     id: s.id,
     name: s.name,
     modpack: s.modpack,
+    modpackVersion: s.modpack_version || s.manifest_version || "1.0.0",
     version: s.version,
     modloader: s.modloader || "NeoForge",
+    loaderVersion: s.loader_version || "",
     status: s.status || "online",
     playersOnline: Number(s.players_online ?? 0),
     playersMax: Number(s.players_max ?? 150),
     tps: Number(s.tps ?? 20),
+    minRamGb: Number(s.min_ram_gb ?? 4),
+    recRamGb: Number(s.rec_ram_gb ?? 6),
     serverHost: s.server_host || "",
+    serverPort: Number(s.server_port ?? 25565),
+    autoConnect: s.auto_connect !== false,
     manifestUrl: s.manifest_url || "",
+    manifestVersion: s.manifest_version || s.modpack_version || "1.0.0",
+    manifestUpdatedAt: s.manifest_updated_at || null,
     coverImageUrl: s.cover_image_url || "",
     descriptionKa: s.description_ka || "",
     descriptionEn: s.description_en || "",
     isVisible: s.is_visible !== false,
+    isEnabled: s.is_enabled !== false,
     displayOrder: Number(s.display_order ?? 0),
   }));
   items.sort((a, b) => a.displayOrder - b.displayOrder);
@@ -61,16 +79,24 @@ export async function upsertServerCmsAction(input: {
   id: string;
   name: string;
   modpack: string;
+  modpackVersion?: string;
   version: string;
   modloader?: string;
+  loaderVersion?: string;
   status: "online" | "offline" | "maintenance";
   playersMax: number;
+  minRamGb?: number;
+  recRamGb?: number;
   serverHost?: string;
+  serverPort?: number;
+  autoConnect?: boolean;
   manifestUrl?: string;
+  manifestVersion?: string;
   coverImageUrl?: string | null;
   descriptionKa?: string;
   descriptionEn?: string;
   isVisible?: boolean;
+  isEnabled?: boolean;
   displayOrder?: number;
 }): Promise<ActionResult> {
   const guard = await requireStaffPermission("servers.manage");
@@ -81,21 +107,34 @@ export async function upsertServerCmsAction(input: {
     return { ok: false, code: "VALIDATION_ERROR", message: "Server ID and name are required." };
   }
 
+  const minRam = Math.max(2, Math.min(32, Math.round(input.minRamGb || 4)));
+  const recRam = Math.max(minRam, Math.min(32, Math.round(input.recRamGb || 6)));
+  const versionStr = input.manifestVersion?.trim() || input.modpackVersion?.trim() || "1.0.0";
+
   const admin = createSupabaseAdminClient();
   const { error } = await admin.from("servers").upsert({
     id: cleanId,
     name: input.name.trim(),
     modpack: input.modpack.trim(),
+    modpack_version: versionStr,
     version: input.version.trim(),
     modloader: input.modloader?.trim() || "NeoForge",
+    loader_version: input.loaderVersion?.trim() || null,
     status: input.status,
     players_max: Math.max(1, Math.round(input.playersMax || 150)),
+    min_ram_gb: minRam,
+    rec_ram_gb: recRam,
     server_host: input.serverHost?.trim() || null,
+    server_port: Math.max(1, Math.min(65535, Math.round(input.serverPort || 25565))),
+    auto_connect: input.autoConnect !== false,
     manifest_url: input.manifestUrl?.trim() || null,
+    manifest_version: versionStr,
+    manifest_updated_at: new Date().toISOString(),
     cover_image_url: input.coverImageUrl?.trim() || null,
     description_ka: input.descriptionKa?.trim() || "",
     description_en: input.descriptionEn?.trim() || "",
     is_visible: input.isVisible !== false,
+    is_enabled: input.isEnabled !== false,
     display_order: Math.round(input.displayOrder || 0),
     updated_at: new Date().toISOString(),
   });
@@ -108,12 +147,22 @@ export async function upsertServerCmsAction(input: {
     action: "server.saved",
     target_type: "server",
     target_id: cleanId,
-    details: { name: input.name, status: input.status, isVisible: input.isVisible !== false },
+    details: {
+      name: input.name,
+      status: input.status,
+      isVisible: input.isVisible !== false,
+      isEnabled: input.isEnabled !== false,
+      modpackVersion: versionStr,
+      minRamGb: minRam,
+      recRamGb: recRam,
+    },
   });
 
   revalidatePath("/servers");
   revalidatePath("/");
   revalidatePath("/api/v1/servers");
+  revalidatePath("/api/v1/launcher/config");
+  revalidatePath(`/api/v1/launcher/manifest/${cleanId}`);
   return { ok: true };
 }
 
@@ -136,6 +185,7 @@ export async function deleteServerCmsAction(serverId: string): Promise<ActionRes
   revalidatePath("/servers");
   revalidatePath("/");
   revalidatePath("/api/v1/servers");
+  revalidatePath("/api/v1/launcher/config");
   return { ok: true };
 }
 

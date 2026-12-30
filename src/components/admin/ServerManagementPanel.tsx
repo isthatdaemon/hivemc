@@ -1,7 +1,21 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Server, Plus, Trash2, Upload, Loader2, Eye, EyeOff, Edit3, Save, X } from "lucide-react";
+import {
+  Server,
+  Plus,
+  Trash2,
+  Upload,
+  Loader2,
+  Eye,
+  EyeOff,
+  Edit3,
+  Save,
+  X,
+  Package,
+  Power,
+  Cpu,
+} from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import {
@@ -10,61 +24,81 @@ import {
   upsertServerCmsAction,
   type AdminServerItem,
 } from "@/actions/cms";
+import { toggleServerEnabledAction } from "@/actions/modpacks";
+import ModpackFilesModal from "./ModpackFilesModal";
 
 const L = {
   ka: {
-    title: "სერვერების მართვა",
+    title: "სერვერებისა და მოდპაკების მართვა",
     add: "სერვერის დამატება",
     edit: "რედაქტირება",
+    files: "ფაილები",
     save: "შენახვა",
     cancel: "გაუქმება",
     del: "წაშლა",
-    confirmDel: "ნამდვილად წაიშალოს სერვერი?",
-    id: "სერვერის ID",
+    confirmDel: "ნამდვილად წაიშალოს სერვერი და მისი ყველა ფაილი?",
+    id: "სერვერის ID (slug)",
     name: "სახელი",
     modpack: "მოდპაკი",
-    version: "ვერსია",
+    modpackVer: "მოდპაკის ვერსია",
+    version: "Minecraft ვერსია",
     modloader: "მოდლოადერი",
+    loaderVer: "Loader ვერსია (არასავ.)",
     status: "სტატუსი",
     maxPlayers: "მაქს. მოთამაშეები",
+    minRam: "მინ. RAM (GB)",
+    recRam: "რეკ. RAM (GB)",
     order: "რიგითობა",
-    host: "კავშირის მისამართი (მხოლოდ ადმინებისთვის)",
-    manifest: "Manifest URL",
+    host: "სერვერის ჰოსტი / IP",
+    port: "პორტი",
+    manifest: "გარე Manifest URL (არასავალდებულო)",
     cover: "ყდის სურათი",
     upload: "სურათის ატვირთვა",
     descKa: "აღწერა (KA)",
     descEn: "აღწერა (EN)",
     visible: "ხილული საიტზე",
     hidden: "დამალული",
+    enabled: "ჩართული ლაუნჩერში",
+    disabled: "გამორთული",
+    autoConnect: "ავტო-დაკავშირება გაშვებისას",
     empty: "სერვერები არ მოიძებნა.",
     online: "ონლაინ",
     offline: "ოფლაინ",
     maintenance: "ტექ. სამუშაოები",
   },
   en: {
-    title: "Server Management",
+    title: "Server & Modpack Management",
     add: "Add Server",
     edit: "Edit",
+    files: "Manage Files",
     save: "Save Server",
     cancel: "Cancel",
     del: "Delete",
-    confirmDel: "Delete this server?",
-    id: "Server ID",
-    name: "Name",
-    modpack: "Modpack",
+    confirmDel: "Delete this server and all of its modpack files?",
+    id: "Server ID (slug)",
+    name: "Server Name",
+    modpack: "Modpack Name",
+    modpackVer: "Modpack Version",
     version: "Minecraft Version",
     modloader: "Modloader",
+    loaderVer: "Loader Version (opt.)",
     status: "Status",
     maxPlayers: "Max Players",
+    minRam: "Min RAM (GB)",
+    recRam: "Rec. RAM (GB)",
     order: "Display Order",
-    host: "Connection Host (Admin-only)",
-    manifest: "Manifest URL",
+    host: "Server Host / IP",
+    port: "Port",
+    manifest: "External Manifest URL (optional — auto-generated if empty)",
     cover: "Cover Image",
-    upload: "Upload Image",
+    upload: "Upload Artwork",
     descKa: "Description (KA)",
     descEn: "Description (EN)",
-    visible: "Visible",
+    visible: "Visible on site",
     hidden: "Hidden",
+    enabled: "Enabled in launcher",
+    disabled: "Disabled",
+    autoConnect: "Auto-connect on launch",
     empty: "No servers found.",
     online: "Online",
     offline: "Offline",
@@ -76,30 +110,40 @@ const EMPTY_FORM: AdminServerItem = {
   id: "",
   name: "",
   modpack: "",
+  modpackVersion: "1.0.0",
   version: "1.21.1",
   modloader: "NeoForge",
+  loaderVersion: "",
   status: "online",
   playersOnline: 0,
   playersMax: 150,
   tps: 20,
+  minRamGb: 4,
+  recRamGb: 6,
   serverHost: "",
+  serverPort: 25565,
+  autoConnect: true,
   manifestUrl: "",
+  manifestVersion: "1.0.0",
+  manifestUpdatedAt: null,
   coverImageUrl: "",
   descriptionKa: "",
   descriptionEn: "",
   isVisible: true,
+  isEnabled: true,
   displayOrder: 0,
 };
 
 export default function ServerManagementPanel() {
   const { locale, pushToast } = useApp();
-  const c = L[locale] || L.ka;
+  const c = locale === "ka" ? L.ka : L.en;
   const [servers, setServers] = useState<AdminServerItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState<AdminServerItem>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [filesServer, setFilesServer] = useState<AdminServerItem | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -147,6 +191,17 @@ export default function ServerManagementPanel() {
     void load();
   };
 
+  const handleToggleEnabled = async (server: AdminServerItem) => {
+    const next = !server.isEnabled;
+    const res = await toggleServerEnabledAction(server.id, next);
+    if (!res.ok) {
+      pushToast(res.message || "Toggle failed", "error");
+      return;
+    }
+    setServers((prev) => prev.map((s) => (s.id === server.id ? { ...s, isEnabled: next } : s)));
+    pushToast(next ? c.enabled : c.disabled, "success");
+  };
+
   const handleDelete = async (id: string) => {
     if (!confirm(c.confirmDel)) return;
     const res = await deleteServerCmsAction(id);
@@ -183,27 +238,45 @@ export default function ServerManagementPanel() {
             <input required value={form.id} onChange={(e) => setForm({ ...form, id: e.target.value })} placeholder={c.id} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
             <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={c.name} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
             <input required value={form.modpack} onChange={(e) => setForm({ ...form, modpack: e.target.value })} placeholder={c.modpack} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
-            <input required value={form.version} onChange={(e) => setForm({ ...form, version: e.target.value })} placeholder={c.version} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
+            <input value={form.modpackVersion} onChange={(e) => setForm({ ...form, modpackVersion: e.target.value, manifestVersion: e.target.value })} placeholder={c.modpackVer} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
           </div>
+
           <div className="grid gap-2.5 sm:grid-cols-4">
-            <input value={form.modloader} onChange={(e) => setForm({ ...form, modloader: e.target.value })} placeholder={c.modloader} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
+            <input required value={form.version} onChange={(e) => setForm({ ...form, version: e.target.value })} placeholder={c.version} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
+            <select value={form.modloader} onChange={(e) => setForm({ ...form, modloader: e.target.value })} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white">
+              <option value="NeoForge">NeoForge</option>
+              <option value="Fabric">Fabric</option>
+              <option value="Forge">Forge</option>
+              <option value="Vanilla">Vanilla</option>
+            </select>
+            <input value={form.loaderVersion} onChange={(e) => setForm({ ...form, loaderVersion: e.target.value })} placeholder={c.loaderVer} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
             <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as AdminServerItem["status"] })} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white">
               <option value="online">{c.online}</option>
               <option value="offline">{c.offline}</option>
               <option value="maintenance">{c.maintenance}</option>
             </select>
+          </div>
+
+          <div className="grid gap-2.5 sm:grid-cols-4">
+            <input type="number" min={2} max={32} value={form.minRamGb} onChange={(e) => setForm({ ...form, minRamGb: Number(e.target.value) })} placeholder={c.minRam} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
+            <input type="number" min={2} max={32} value={form.recRamGb} onChange={(e) => setForm({ ...form, recRamGb: Number(e.target.value) })} placeholder={c.recRam} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
             <input type="number" min={1} value={form.playersMax} onChange={(e) => setForm({ ...form, playersMax: Number(e.target.value) })} placeholder={c.maxPlayers} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
             <input type="number" value={form.displayOrder} onChange={(e) => setForm({ ...form, displayOrder: Number(e.target.value) })} placeholder={c.order} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
           </div>
-          <div className="grid gap-2.5 sm:grid-cols-2">
-            <input value={form.serverHost} onChange={(e) => setForm({ ...form, serverHost: e.target.value })} placeholder={c.host} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
-            <input value={form.manifestUrl} onChange={(e) => setForm({ ...form, manifestUrl: e.target.value })} placeholder={c.manifest} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
-          </div>
+
           <div className="grid gap-2.5 sm:grid-cols-3">
-            <textarea rows={2} value={form.descriptionKa} onChange={(e) => setForm({ ...form, descriptionKa: e.target.value })} placeholder={c.descKa} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
-            <textarea rows={2} value={form.descriptionEn} onChange={(e) => setForm({ ...form, descriptionEn: e.target.value })} placeholder={c.descEn} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
+            <input value={form.serverHost} onChange={(e) => setForm({ ...form, serverHost: e.target.value })} placeholder={c.host} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white sm:col-span-2" />
+            <input type="number" min={1} max={65535} value={form.serverPort} onChange={(e) => setForm({ ...form, serverPort: Number(e.target.value) })} placeholder={c.port} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+
+          <input value={form.manifestUrl} onChange={(e) => setForm({ ...form, manifestUrl: e.target.value })} placeholder={c.manifest} className="w-full rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
+
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <textarea rows={2} value={form.descriptionEn} onChange={(e) => setForm({ ...form, descriptionEn: e.target.value })} placeholder={c.descEn} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
+            <textarea rows={2} value={form.descriptionKa} onChange={(e) => setForm({ ...form, descriptionKa: e.target.value })} placeholder={c.descKa} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4">
             <label className="inline-flex items-center gap-2 rounded-lg border border-dashed border-white/20 bg-[#18181B] px-3 py-1.5 text-xs text-zinc-300 cursor-pointer hover:border-[#FFB800]">
               {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
               {c.upload}
@@ -216,7 +289,16 @@ export default function ServerManagementPanel() {
               <input type="checkbox" checked={form.isVisible} onChange={(e) => setForm({ ...form, isVisible: e.target.checked })} />
               {form.isVisible ? c.visible : c.hidden}
             </label>
+            <label className="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+              <input type="checkbox" checked={form.isEnabled} onChange={(e) => setForm({ ...form, isEnabled: e.target.checked })} />
+              {form.isEnabled ? c.enabled : c.disabled}
+            </label>
+            <label className="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+              <input type="checkbox" checked={form.autoConnect} onChange={(e) => setForm({ ...form, autoConnect: e.target.checked })} />
+              {c.autoConnect}
+            </label>
           </div>
+
           <div className="flex gap-2">
             <button type="submit" disabled={saving} className="inline-flex items-center gap-1.5 rounded-lg bg-[#FFB800] px-4 py-2 text-xs font-bold text-black cursor-pointer">
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
@@ -236,25 +318,51 @@ export default function ServerManagementPanel() {
       ) : (
         <div className="space-y-2">
           {servers.map((s) => (
-            <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#0D0D0F] p-3.5 text-xs">
+            <div key={s.id} className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 text-xs ${s.isEnabled ? "border-white/10 bg-[#0D0D0F]" : "border-zinc-700/60 bg-[#0D0D0F]/50 opacity-75"}`}>
               <div className="flex items-center gap-3">
                 {s.coverImageUrl && (
-                  <img src={s.coverImageUrl} alt={s.name} className="h-11 w-16 rounded-lg object-cover border border-white/10" />
+                  <img src={s.coverImageUrl} alt={s.name} className="h-12 w-18 rounded-lg object-cover border border-white/10" />
                 )}
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="font-bold text-white">{s.name}</span>
                     <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] uppercase text-[#FFB800]">{s.status}</span>
+                    <span className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-zinc-300">v{s.manifestVersion}</span>
+                    {!s.isEnabled && (
+                      <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300">{c.disabled}</span>
+                    )}
                     {s.isVisible ? (
                       <Eye className="h-3.5 w-3.5 text-emerald-400" />
                     ) : (
                       <EyeOff className="h-3.5 w-3.5 text-zinc-500" />
                     )}
                   </div>
-                  <p className="text-zinc-400">{s.modpack} • {s.modloader} {s.version} • #{s.displayOrder}</p>
+                  <p className="mt-0.5 text-zinc-400">
+                    {s.modpack} • {s.modloader} {s.version} • <Cpu className="inline h-3 w-3" /> {s.minRamGb}–{s.recRamGb} GB • #{s.displayOrder}
+                    {s.serverHost ? ` • ${s.serverHost}:${s.serverPort}` : ""}
+                  </p>
                 </div>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setFilesServer(s)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#FFB800]/40 bg-[#FFB800]/10 px-2.5 py-1 font-semibold text-[#FFB800] hover:bg-[#FFB800]/20 cursor-pointer"
+                >
+                  <Package className="h-3.5 w-3.5" /> {c.files}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleToggleEnabled(s)}
+                  title={s.isEnabled ? c.disabled : c.enabled}
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 cursor-pointer ${
+                    s.isEnabled
+                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                      : "border-zinc-600 bg-zinc-800 text-zinc-400"
+                  }`}
+                >
+                  <Power className="h-3.5 w-3.5" />
+                </button>
                 <button type="button" onClick={() => { setForm(s); setFormOpen(true); }} className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-2.5 py-1 text-zinc-200 hover:border-[#FFB800] cursor-pointer">
                   <Edit3 className="h-3.5 w-3.5" /> {c.edit}
                 </button>
@@ -265,6 +373,24 @@ export default function ServerManagementPanel() {
             </div>
           ))}
         </div>
+      )}
+
+      {filesServer && (
+        <ModpackFilesModal
+          serverId={filesServer.id}
+          serverName={filesServer.name}
+          initialVersion={filesServer.manifestVersion}
+          onClose={() => setFilesServer(null)}
+          onVersionChanged={(nextVer) =>
+            setServers((prev) =>
+              prev.map((s) =>
+                s.id === filesServer.id
+                  ? { ...s, manifestVersion: nextVer, modpackVersion: nextVer }
+                  : s
+              )
+            )
+          }
+        />
       )}
     </div>
   );
