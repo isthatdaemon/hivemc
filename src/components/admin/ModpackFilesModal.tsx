@@ -12,12 +12,15 @@ import {
   RefreshCw,
   Package,
   ShieldCheck,
+  Archive,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { extractModpackZip } from "@/lib/zip/extractZip";
 import {
   bumpModpackVersionAction,
   deleteModpackFileAction,
+  finalizeModpackBatchAction,
   listModpackFilesAction,
   registerModpackFileAction,
   type ModpackFileCategory,
@@ -37,41 +40,49 @@ const CATEGORY_DIR_MAP: Record<ModpackFileCategory, string> = {
 const L = {
   en: {
     title: "Modpack File Manager",
-    subtitle: "Upload mods, configs, resource packs, shaders, and assets. Changes sync automatically with the launcher via SHA-256 manifest.",
+    subtitle:
+      "Upload a full modpack .zip archive (auto-extracted with folder structure preserved) or individual files. manifest.json regenerates automatically with SHA-256 checksums.",
+    zipTitle: "Upload Full Modpack (.zip)",
+    zipHint: "Automatically extracts mods/, config/, resourcepacks/, shaderpacks/, skips protected player files, hashes every file, and publishes manifest.json.",
+    replaceExisting: "Clean replace (remove old files not in ZIP)",
+    uploadZip: "Upload ZIP Archive",
     manifestUrl: "Live Manifest URL",
     copied: "Copied",
     version: "Manifest Version",
-    bump: "Bump Version",
+    bump: "Regenerate manifest.json",
     category: "Category",
     subpath: "Relative folder (optional)",
     required: "Required",
-    uploadFiles: "Upload File(s)",
-    uploading: "Hashing & uploading...",
+    uploadFiles: "Upload Individual File(s)",
     empty: "No files uploaded for this server yet.",
     all: "All",
     delConfirm: "Remove this file from the modpack manifest and storage?",
     close: "Close",
-    totalSize: "Total size",
     files: "files",
+    updated: "Updated",
   },
   ka: {
     title: "მოდპაკის ფაილების მართვა",
-    subtitle: "ატვირთეთ მოდები, კონფიგები, რესურსპაკები, შეიდერები და ასეტები. ცვლილებები ავტომატურად სინქრონიზდება ლაუნჩერთან.",
+    subtitle:
+      "ატვირთეთ სრული მოდპაკის .zip არქივი ან ცალკეული ფაილები. manifest.json ავტომატურად გენერირდება SHA-256 ჰეშებით.",
+    zipTitle: "სრული მოდპაკის ატვირთვა (.zip)",
+    zipHint: "ავტომატურად შლის mods/, config/, resourcepacks/, shaderpacks/ საქაღალდეებს, იცავს მოთამაშის ფაილებს და ანახლებს manifest.json-ს.",
+    replaceExisting: "სუფთა ჩანაცვლება (წაიშალოს ძველი ფაილები, რაც არქივში აღარაა)",
+    uploadZip: "ZIP არქივის ატვირთვა",
     manifestUrl: "Live Manifest URL",
     copied: "კოპირებულია",
     version: "Manifest ვერსია",
-    bump: "ვერსიის განახლება",
+    bump: "manifest.json განახლება",
     category: "კატეგორია",
     subpath: "ქვესაქაღალდე (არასავალდებულო)",
     required: "სავალდებულო",
     uploadFiles: "ფაილ(ებ)ის ატვირთვა",
-    uploading: "იტვირთება...",
     empty: "ამ სერვერისთვის ფაილები ჯერ არ ატვირთულა.",
     all: "ყველა",
     delConfirm: "წაიშალოს ეს ფაილი მოდპაკის მანიფესტიდან?",
     close: "დახურვა",
-    totalSize: "საერთო ზომა",
     files: "ფაილი",
+    updated: "განახლდა",
   },
 };
 
@@ -82,9 +93,9 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
-async function computeSha256Hex(file: File): Promise<string> {
-  const buf = await file.arrayBuffer();
-  const digest = await crypto.subtle.digest("SHA-256", buf);
+async function computeSha256HexBytes(data: Uint8Array): Promise<string> {
+  const copy = new Uint8Array(data);
+  const digest = await crypto.subtle.digest("SHA-256", copy);
   return Array.from(new Uint8Array(digest))
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
@@ -94,28 +105,33 @@ export default function ModpackFilesModal({
   serverId,
   serverName,
   initialVersion,
+  initialUpdatedAt,
   onClose,
-  onVersionChanged,
+  onMetaChanged,
 }: {
   serverId: string;
   serverName: string;
   initialVersion: string;
+  initialUpdatedAt?: string | null;
   onClose: () => void;
-  onVersionChanged: (nextVersion: string) => void;
+  onMetaChanged: (meta: { version: string; fileCount: number; totalSizeBytes: number }) => void;
 }) {
   const { locale, pushToast } = useApp();
   const c = locale === "ka" ? L.ka : L.en;
 
   const [files, setFiles] = useState<ModpackFileRecord[]>([]);
   const [loading, setLoading] = useState(true);
-  const [uploading, setUploading] = useState(false);
-  const [uploadStatus, setUploadStatus] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [progressLabel, setProgressLabel] = useState("");
+  const [progressPct, setProgressPct] = useState(0);
+  const [replaceExisting, setReplaceExisting] = useState(false);
   const [category, setCategory] = useState<ModpackFileCategory>("mod");
   const [subpath, setSubpath] = useState("");
   const [required, setRequired] = useState(true);
   const [filterCat, setFilterCat] = useState<"all" | ModpackFileCategory>("all");
   const [version, setVersion] = useState(initialVersion || "1.0.0");
   const [customVersion, setCustomVersion] = useState(initialVersion || "1.0.0");
+  const [updatedAt, setUpdatedAt] = useState(initialUpdatedAt || null);
   const [copied, setCopied] = useState(false);
   const [bumping, setBumping] = useState(false);
 
@@ -139,7 +155,120 @@ export default function ModpackFilesModal({
     void loadFiles();
   }, [loadFiles]);
 
-  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleZipUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const zipFile = e.target.files?.[0];
+    if (!zipFile) return;
+
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) {
+      pushToast("Supabase client unavailable", "error");
+      return;
+    }
+
+    setBusy(true);
+    setProgressPct(2);
+    setProgressLabel(`Extracting ${zipFile.name}...`);
+
+    try {
+      const { files: extracted, skippedProtected } = await extractModpackZip(
+        zipFile,
+        (cur, tot, name) => {
+          setProgressPct(Math.min(20, Math.round((cur / Math.max(1, tot)) * 20)));
+          setProgressLabel(`Extracting (${cur}/${tot}): ${name}`);
+        }
+      );
+
+      if (extracted.length === 0) {
+        pushToast("No valid modpack files found inside ZIP archive.", "error");
+        return;
+      }
+
+      const totalBytes = extracted.reduce((sum, f) => sum + f.sizeBytes, 0);
+      let uploadedBytes = 0;
+      const uploadedPaths: string[] = [];
+
+      for (let i = 0; i < extracted.length; i++) {
+        const entry = extracted[i];
+        const sha256 = await computeSha256HexBytes(entry.data);
+        const storagePath = `${serverId}/${entry.relativePath}`;
+        const pct = Math.min(92, 20 + Math.round((uploadedBytes / Math.max(1, totalBytes)) * 72));
+        setProgressPct(pct);
+        setProgressLabel(
+          `Uploading (${i + 1}/${extracted.length}) ${entry.relativePath} • ${formatBytes(uploadedBytes)} / ${formatBytes(totalBytes)}`
+        );
+
+        const blob = new Blob([new Uint8Array(entry.data)], { type: "application/octet-stream" });
+        const { error: uploadErr } = await supabase.storage
+          .from("modpack-files")
+          .upload(storagePath, blob, { upsert: true, contentType: "application/octet-stream" });
+
+        if (uploadErr) {
+          pushToast(`${entry.relativePath}: ${uploadErr.message}`, "error");
+          continue;
+        }
+
+        const { data: pub } = supabase.storage.from("modpack-files").getPublicUrl(storagePath);
+        const regRes = await registerModpackFileAction({
+          serverId,
+          filePath: entry.relativePath,
+          category: entry.category,
+          storagePath,
+          fileUrl: pub.publicUrl,
+          sha256,
+          sizeBytes: entry.sizeBytes,
+          required: true,
+          skipManifestBump: true,
+        });
+
+        if (regRes.ok) {
+          uploadedPaths.push(entry.relativePath);
+          uploadedBytes += entry.sizeBytes;
+        } else {
+          pushToast(`${entry.relativePath}: ${regRes.message || "DB error"}`, "error");
+        }
+      }
+
+      setProgressPct(95);
+      setProgressLabel("Generating manifest.json & publishing version...");
+
+      const fin = await finalizeModpackBatchAction({
+        serverId,
+        explicitVersion: customVersion !== version ? customVersion : undefined,
+        replaceExisting,
+        uploadedPaths,
+      });
+
+      if (fin.ok && fin.data) {
+        setVersion(fin.data.manifestVersion);
+        setCustomVersion(fin.data.manifestVersion);
+        setUpdatedAt(new Date().toISOString());
+        onMetaChanged({
+          version: fin.data.manifestVersion,
+          fileCount: fin.data.fileCount,
+          totalSizeBytes: fin.data.totalSizeBytes,
+        });
+        setProgressPct(100);
+        pushToast(
+          `Published v${fin.data.manifestVersion} (${uploadedPaths.length} files${
+            skippedProtected.length ? `, skipped ${skippedProtected.length} protected` : ""
+          })`,
+          "success"
+        );
+        await loadFiles();
+      } else {
+        pushToast(fin.message || "Failed to finalize manifest.json", "error");
+      }
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : "ZIP upload failed", "error");
+    } finally {
+      setBusy(false);
+      setProgressLabel("");
+      setProgressPct(0);
+      e.target.value = "";
+    }
+  };
+
+  const handleIndividualUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = Array.from(e.target.files || []);
     if (selected.length === 0) return;
 
@@ -149,15 +278,17 @@ export default function ModpackFilesModal({
       return;
     }
 
-    setUploading(true);
+    setBusy(true);
     let successCount = 0;
 
     try {
       for (let i = 0; i < selected.length; i++) {
         const file = selected[i];
-        setUploadStatus(`${i + 1}/${selected.length}: ${file.name}`);
+        setProgressPct(Math.round(((i + 1) / selected.length) * 90));
+        setProgressLabel(`Uploading ${i + 1}/${selected.length}: ${file.name}`);
 
-        const sha256 = await computeSha256Hex(file);
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const sha256 = await computeSha256HexBytes(bytes);
         const baseDir = subpath.trim()
           ? subpath.trim().replace(/\\/g, "/").replace(/^\/+|\/+$/g, "")
           : CATEGORY_DIR_MAP[category];
@@ -177,10 +308,7 @@ export default function ModpackFilesModal({
           continue;
         }
 
-        const { data: pub } = supabase.storage
-          .from("modpack-files")
-          .getPublicUrl(storagePath);
-
+        const { data: pub } = supabase.storage.from("modpack-files").getPublicUrl(storagePath);
         const regRes = await registerModpackFileAction({
           serverId,
           filePath: relativePath,
@@ -190,27 +318,32 @@ export default function ModpackFilesModal({
           sha256,
           sizeBytes: file.size,
           required,
+          skipManifestBump: true,
         });
 
-        if (regRes.ok) {
-          successCount++;
-          if (regRes.data?.manifestVersion) {
-            setVersion(regRes.data.manifestVersion);
-            setCustomVersion(regRes.data.manifestVersion);
-            onVersionChanged(regRes.data.manifestVersion);
-          }
-        } else {
-          pushToast(`${file.name}: ${regRes.message || "DB error"}`, "error");
-        }
+        if (regRes.ok) successCount++;
+        else pushToast(`${file.name}: ${regRes.message || "DB error"}`, "error");
       }
 
       if (successCount > 0) {
-        pushToast(`Uploaded ${successCount} file(s)`, "success");
+        const fin = await finalizeModpackBatchAction({ serverId });
+        if (fin.ok && fin.data) {
+          setVersion(fin.data.manifestVersion);
+          setCustomVersion(fin.data.manifestVersion);
+          setUpdatedAt(new Date().toISOString());
+          onMetaChanged({
+            version: fin.data.manifestVersion,
+            fileCount: fin.data.fileCount,
+            totalSizeBytes: fin.data.totalSizeBytes,
+          });
+        }
+        pushToast(`Uploaded ${successCount} file(s) & regenerated manifest.json`, "success");
         await loadFiles();
       }
     } finally {
-      setUploading(false);
-      setUploadStatus("");
+      setBusy(false);
+      setProgressLabel("");
+      setProgressPct(0);
       e.target.value = "";
     }
   };
@@ -222,13 +355,18 @@ export default function ModpackFilesModal({
       pushToast(res.message || "Delete failed", "error");
       return;
     }
-    if (res.data?.manifestVersion) {
+    if (res.data) {
       setVersion(res.data.manifestVersion);
       setCustomVersion(res.data.manifestVersion);
-      onVersionChanged(res.data.manifestVersion);
+      setUpdatedAt(new Date().toISOString());
+      onMetaChanged({
+        version: res.data.manifestVersion,
+        fileCount: res.data.fileCount,
+        totalSizeBytes: res.data.totalSizeBytes,
+      });
     }
     setFiles((prev) => prev.filter((f) => f.id !== fileId));
-    pushToast("File removed", "success");
+    pushToast("File removed & manifest.json updated", "success");
   };
 
   const handleBumpVersion = async () => {
@@ -239,11 +377,16 @@ export default function ModpackFilesModal({
       pushToast(res.message || "Version update failed", "error");
       return;
     }
-    if (res.data?.manifestVersion) {
+    if (res.data) {
       setVersion(res.data.manifestVersion);
       setCustomVersion(res.data.manifestVersion);
-      onVersionChanged(res.data.manifestVersion);
-      pushToast(`Manifest v${res.data.manifestVersion} published`, "success");
+      setUpdatedAt(new Date().toISOString());
+      onMetaChanged({
+        version: res.data.manifestVersion,
+        fileCount: res.data.fileCount,
+        totalSizeBytes: res.data.totalSizeBytes,
+      });
+      pushToast(`manifest.json v${res.data.manifestVersion} regenerated`, "success");
     }
   };
 
@@ -262,7 +405,7 @@ export default function ModpackFilesModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-      <div className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#121215] shadow-2xl">
+      <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#121215] shadow-2xl">
         {/* Header */}
         <div className="flex items-start justify-between gap-4 border-b border-white/10 p-5">
           <div>
@@ -305,14 +448,15 @@ export default function ModpackFilesModal({
           </div>
           <div>
             <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-              {c.version} (active: v{version} • {files.length} {c.files} • {formatBytes(totalBytes)})
+              {c.version}: v{version} • {files.length} {c.files} • {formatBytes(totalBytes)}
+              {updatedAt ? ` • ${c.updated}: ${new Date(updatedAt).toLocaleDateString()}` : ""}
             </label>
             <div className="mt-1 flex items-center gap-2">
               <input
                 value={customVersion}
                 onChange={(e) => setCustomVersion(e.target.value)}
                 placeholder="1.0.1"
-                className="w-32 rounded-lg border border-white/10 bg-[#18181B] px-2.5 py-1.5 font-mono text-xs text-white"
+                className="w-28 rounded-lg border border-white/10 bg-[#18181B] px-2.5 py-1.5 font-mono text-xs text-white"
               />
               <button
                 type="button"
@@ -327,8 +471,54 @@ export default function ModpackFilesModal({
           </div>
         </div>
 
-        {/* Upload Controls */}
-        <div className="flex flex-wrap items-end gap-3 border-b border-white/10 bg-[#18181B]/60 p-4">
+        {/* Full ZIP Modpack Uploader */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#FFB800]/25 bg-[#FFB800]/5 p-4">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 text-xs font-extrabold text-[#FFB800]">
+              <Archive className="h-4 w-4" />
+              {c.zipTitle}
+            </div>
+            <p className="mt-0.5 text-[11px] text-zinc-400">{c.zipHint}</p>
+            <label className="mt-1.5 inline-flex items-center gap-2 text-[11px] text-zinc-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={replaceExisting}
+                onChange={(e) => setReplaceExisting(e.target.checked)}
+              />
+              {c.replaceExisting}
+            </label>
+          </div>
+          <label className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-gradient-to-r from-[#FFB800] to-[#FF8A00] px-4 py-2.5 text-xs font-extrabold text-black hover:brightness-110 cursor-pointer">
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4" />}
+            {c.uploadZip}
+            <input
+              type="file"
+              accept=".zip,application/zip"
+              disabled={busy}
+              onChange={handleZipUpload}
+              className="hidden"
+            />
+          </label>
+        </div>
+
+        {/* Live Upload Progress Bar */}
+        {busy && (
+          <div className="border-b border-white/10 bg-[#0D0D0F] px-4 py-3">
+            <div className="mb-1 flex items-center justify-between gap-2 text-[11px]">
+              <span className="truncate font-mono text-zinc-300">{progressLabel}</span>
+              <span className="font-mono font-bold text-[#FFB800]">{progressPct}%</span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#FFB800] to-[#FF8A00] transition-all duration-200"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Individual File Upload Controls */}
+        <div className="flex flex-wrap items-end gap-3 border-b border-white/10 bg-[#18181B]/60 p-3.5">
           <div>
             <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
               {c.category}
@@ -336,7 +526,7 @@ export default function ModpackFilesModal({
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value as ModpackFileCategory)}
-              className="rounded-lg border border-white/10 bg-[#0D0D0F] px-3 py-2 text-xs text-white"
+              className="rounded-lg border border-white/10 bg-[#0D0D0F] px-3 py-1.5 text-xs text-white"
             >
               <option value="mod">Mods (.jar)</option>
               <option value="config">Configs (.toml/.json/.cfg)</option>
@@ -347,7 +537,7 @@ export default function ModpackFilesModal({
               <option value="other">Other Overrides</option>
             </select>
           </div>
-          <div className="min-w-[180px] flex-1">
+          <div className="min-w-[160px] flex-1">
             <label className="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
               {c.subpath}
             </label>
@@ -355,10 +545,10 @@ export default function ModpackFilesModal({
               value={subpath}
               onChange={(e) => setSubpath(e.target.value)}
               placeholder={`Default: ${CATEGORY_DIR_MAP[category]}/`}
-              className="w-full rounded-lg border border-white/10 bg-[#0D0D0F] px-3 py-2 text-xs text-white"
+              className="w-full rounded-lg border border-white/10 bg-[#0D0D0F] px-3 py-1.5 text-xs text-white"
             />
           </div>
-          <label className="inline-flex items-center gap-2 pb-2 text-xs text-zinc-300 cursor-pointer">
+          <label className="inline-flex items-center gap-2 pb-1.5 text-xs text-zinc-300 cursor-pointer">
             <input
               type="checkbox"
               checked={required}
@@ -366,25 +556,21 @@ export default function ModpackFilesModal({
             />
             {c.required}
           </label>
-          <label className="inline-flex items-center gap-2 rounded-lg bg-[#FFB800] px-4 py-2 text-xs font-extrabold text-black hover:brightness-110 cursor-pointer">
-            {uploading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Upload className="h-4 w-4" />
-            )}
-            {uploading ? uploadStatus || c.uploading : c.uploadFiles}
+          <label className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-[#0D0D0F] px-3 py-1.5 text-xs font-bold text-zinc-200 hover:border-[#FFB800] cursor-pointer">
+            <Upload className="h-3.5 w-3.5" />
+            {c.uploadFiles}
             <input
               type="file"
               multiple
-              disabled={uploading}
-              onChange={handleUpload}
+              disabled={busy}
+              onChange={handleIndividualUpload}
               className="hidden"
             />
           </label>
         </div>
 
         {/* Category Filter Tabs */}
-        <div className="flex flex-wrap gap-1.5 border-b border-white/10 px-4 py-2.5">
+        <div className="flex flex-wrap gap-1.5 border-b border-white/10 px-4 py-2">
           {(["all", "mod", "config", "resourcepack", "shaderpack", "library", "asset", "other"] as const).map(
             (cat) => (
               <button
@@ -406,17 +592,17 @@ export default function ModpackFilesModal({
         {/* Files List */}
         <div className="flex-1 overflow-y-auto p-4">
           {loading ? (
-            <div className="flex justify-center py-12">
+            <div className="flex justify-center py-10">
               <Loader2 className="h-6 w-6 animate-spin text-[#FFB800]" />
             </div>
           ) : filtered.length === 0 ? (
-            <p className="py-12 text-center text-xs text-zinc-500">{c.empty}</p>
+            <p className="py-10 text-center text-xs text-zinc-500">{c.empty}</p>
           ) : (
             <div className="space-y-1.5">
               {filtered.map((f) => (
                 <div
                   key={f.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#0D0D0F] px-3.5 py-2.5 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#0D0D0F] px-3.5 py-2 text-xs"
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
                     <FileCode2 className="h-4 w-4 shrink-0 text-[#FFB800]" />
@@ -450,7 +636,7 @@ export default function ModpackFilesModal({
         </div>
 
         {/* Footer */}
-        <div className="flex justify-end border-t border-white/10 p-4">
+        <div className="flex justify-end border-t border-white/10 p-3.5">
           <button
             type="button"
             onClick={onClose}

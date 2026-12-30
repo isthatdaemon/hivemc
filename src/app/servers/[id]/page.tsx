@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowLeft, Cpu, Download, Server, Users, Activity } from "lucide-react";
 import { SITE_CONFIG } from "@/data/mockData";
 import { useApp } from "@/context/AppContext";
+import LiveServerTelemetry from "@/components/servers/LiveServerTelemetry";
 
 interface LiveServer {
   id: string;
@@ -148,6 +149,8 @@ export default function ServerDetailPage() {
       </div>
 
       {getDesc(srv) && <p className="text-zinc-300 leading-relaxed">{getDesc(srv)}</p>}
+
+      <LiveServerTelemetry serverId={srv.id} />
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-2xl border border-white/10 bg-[#18181B] p-5 space-y-2">

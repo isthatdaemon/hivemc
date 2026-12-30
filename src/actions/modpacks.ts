@@ -28,14 +28,27 @@ export interface ModpackFileRecord {
   updatedAt: string;
 }
 
+const PROTECTED_PLAYER_PATHS = [
+  "options.txt",
+  "optionsof.txt",
+  "optionsshaders.txt",
+  "servers.dat",
+  "screenshots",
+  "saves",
+  "logs",
+  "crash-reports",
+  "config/jei/bookmarks.ini",
+  "journeymap/data",
+  "xaero",
+];
+
 function sanitizeRelativeFilePath(raw: string): string {
-  const cleaned = raw
+  return raw
     .replace(/\\/g, "/")
     .replace(/^\/+/, "")
     .split("/")
     .filter((seg) => seg && seg !== "." && seg !== "..")
     .join("/");
-  return cleaned;
 }
 
 function bumpPatchVersion(version?: string | null): string {
@@ -45,29 +58,103 @@ function bumpPatchVersion(version?: string | null): string {
   return `${match[1]}.${match[2]}.${Number(match[3]) + 1}`;
 }
 
-async function touchServerManifest(serverId: string, explicitVersion?: string): Promise<string> {
+function normalizeLoader(raw?: string | null): "neoforge" | "fabric" | "forge" | "vanilla" {
+  const v = (raw || "neoforge").toLowerCase();
+  if (v.includes("neoforge")) return "neoforge";
+  if (v.includes("fabric")) return "fabric";
+  if (v.includes("forge")) return "forge";
+  return "vanilla";
+}
+
+/**
+ * Automatically regenerates manifest.json from public.modpack_files,
+ * uploads it to Supabase Storage at modpack-files/<serverId>/manifest.json,
+ * and updates version, file count, total byte size, and timestamp on public.servers.
+ */
+async function regenerateAndPersistManifest(
+  serverId: string,
+  explicitVersion?: string
+): Promise<{ manifestVersion: string; fileCount: number; totalSizeBytes: number; manifestStorageUrl: string | null }> {
   const admin = createSupabaseAdminClient();
-  const { data: srv } = await admin
-    .from("servers")
-    .select("manifest_version, modpack_version")
-    .eq("id", serverId)
-    .maybeSingle();
+  const [{ data: srv }, { data: files }] = await Promise.all([
+    admin.from("servers").select("*").eq("id", serverId).maybeSingle(),
+    admin
+      .from("modpack_files")
+      .select("file_path, category, file_url, sha256, size_bytes, required")
+      .eq("server_id", serverId)
+      .eq("is_active", true)
+      .order("category", { ascending: true })
+      .order("file_path", { ascending: true }),
+  ]);
 
   const nextVersion = explicitVersion?.trim()
     ? explicitVersion.trim()
     : bumpPatchVersion(srv?.manifest_version || srv?.modpack_version || "1.0.0");
+
+  const manifestFiles = (files || []).map((f) => ({
+    path: f.file_path,
+    url: f.file_url,
+    sha256: f.sha256,
+    size: Number(f.size_bytes ?? 0),
+    category: f.category || "other",
+    required: f.required !== false,
+  }));
+
+  const fileCount = manifestFiles.length;
+  const totalSizeBytes = manifestFiles.reduce((sum, f) => sum + f.size, 0);
+  const nowIso = new Date().toISOString();
+
+  const manifestObj = {
+    serverId,
+    name: srv?.name || serverId,
+    modpack: srv?.modpack || serverId,
+    version: nextVersion,
+    modpackVersion: nextVersion,
+    mcVersion: srv?.version || "1.21.1",
+    loader: normalizeLoader(srv?.modloader),
+    loaderVersion: srv?.loader_version || null,
+    mainClass: srv?.main_class || null,
+    autoConnect: srv?.auto_connect !== false,
+    minRamGb: Number(srv?.min_ram_gb ?? 4),
+    recRamGb: Number(srv?.rec_ram_gb ?? 6),
+    updatedAt: nowIso,
+    fileCount,
+    totalSizeBytes,
+    files: manifestFiles,
+    protectedPaths: PROTECTED_PLAYER_PATHS,
+  };
+
+  let manifestStorageUrl: string | null = null;
+  try {
+    const manifestBuffer = Buffer.from(JSON.stringify(manifestObj, null, 2), "utf-8");
+    const storagePath = `${serverId}/manifest.json`;
+    const { error: upErr } = await admin.storage
+      .from("modpack-files")
+      .upload(storagePath, manifestBuffer, {
+        upsert: true,
+        contentType: "application/json",
+      });
+    if (!upErr) {
+      const { data: pub } = admin.storage.from("modpack-files").getPublicUrl(storagePath);
+      manifestStorageUrl = pub?.publicUrl || null;
+    }
+  } catch {
+    // Non-fatal: dynamic API endpoint /api/v1/launcher/manifest/[serverId] always serves fresh JSON
+  }
 
   await admin
     .from("servers")
     .update({
       manifest_version: nextVersion,
       modpack_version: nextVersion,
-      manifest_updated_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
+      manifest_updated_at: nowIso,
+      manifest_file_count: fileCount,
+      manifest_total_bytes: totalSizeBytes,
+      updated_at: nowIso,
     })
     .eq("id", serverId);
 
-  return nextVersion;
+  return { manifestVersion: nextVersion, fileCount, totalSizeBytes, manifestStorageUrl };
 }
 
 export async function listModpackFilesAction(
@@ -113,7 +200,8 @@ export async function registerModpackFileAction(input: {
   sha256: string;
   sizeBytes: number;
   required?: boolean;
-}): Promise<ActionResult<{ manifestVersion: string }>> {
+  skipManifestBump?: boolean;
+}): Promise<ActionResult<{ manifestVersion: string; fileCount?: number; totalSizeBytes?: number }>> {
   const guard = await requireStaffPermission("servers.manage");
   if (!guard.ok) return { ok: false, code: guard.code, message: guard.message };
 
@@ -145,7 +233,11 @@ export async function registerModpackFileAction(input: {
 
   if (error) return { ok: false, code: "DB_ERROR", message: error.message };
 
-  const manifestVersion = await touchServerManifest(input.serverId.trim());
+  if (input.skipManifestBump) {
+    return { ok: true, data: { manifestVersion: "" } };
+  }
+
+  const regen = await regenerateAndPersistManifest(input.serverId.trim());
 
   await admin.from("audit_logs").insert({
     user_id: guard.userId,
@@ -153,17 +245,75 @@ export async function registerModpackFileAction(input: {
     action: "modpack.file_uploaded",
     target_type: "server",
     target_id: input.serverId.trim(),
-    details: { filePath: safePath, category: input.category, sizeBytes: input.sizeBytes, manifestVersion },
+    details: { filePath: safePath, category: input.category, sizeBytes: input.sizeBytes, manifestVersion: regen.manifestVersion },
   });
 
   revalidatePath(`/api/v1/launcher/manifest/${input.serverId.trim()}`);
   revalidatePath("/api/v1/launcher/config");
-  return { ok: true, data: { manifestVersion } };
+  return { ok: true, data: regen };
+}
+
+/**
+ * Registers a batch of extracted ZIP modpack files in one DB upsert and
+ * regenerates manifest.json + bumps version once at the end.
+ */
+export async function finalizeModpackBatchAction(input: {
+  serverId: string;
+  explicitVersion?: string;
+  replaceExisting?: boolean;
+  uploadedPaths?: string[];
+}): Promise<ActionResult<{ manifestVersion: string; fileCount: number; totalSizeBytes: number; manifestStorageUrl: string | null }>> {
+  const guard = await requireStaffPermission("servers.manage");
+  if (!guard.ok) return { ok: false, code: guard.code, message: guard.message };
+
+  const admin = createSupabaseAdminClient();
+  const cleanId = input.serverId.trim();
+
+  // Optional clean replace: remove files no longer present in the new ZIP archive
+  if (input.replaceExisting && Array.isArray(input.uploadedPaths) && input.uploadedPaths.length > 0) {
+    const keepSet = new Set(input.uploadedPaths.map(sanitizeRelativeFilePath));
+    const { data: currentRows } = await admin
+      .from("modpack_files")
+      .select("id, file_path, storage_path")
+      .eq("server_id", cleanId);
+
+    const stale = (currentRows || []).filter((r) => !keepSet.has(sanitizeRelativeFilePath(r.file_path)));
+    if (stale.length > 0) {
+      const storageToRemove = stale.map((r) => r.storage_path).filter(Boolean);
+      if (storageToRemove.length > 0) {
+        await admin.storage.from("modpack-files").remove(storageToRemove);
+      }
+      await admin
+        .from("modpack_files")
+        .delete()
+        .in("id", stale.map((r) => r.id));
+    }
+  }
+
+  const regen = await regenerateAndPersistManifest(cleanId, input.explicitVersion);
+
+  await admin.from("audit_logs").insert({
+    user_id: guard.userId,
+    actor: guard.username,
+    action: "modpack.zip_published",
+    target_type: "server",
+    target_id: cleanId,
+    details: {
+      manifestVersion: regen.manifestVersion,
+      fileCount: regen.fileCount,
+      totalSizeBytes: regen.totalSizeBytes,
+      replaceExisting: Boolean(input.replaceExisting),
+    },
+  });
+
+  revalidatePath(`/api/v1/launcher/manifest/${cleanId}`);
+  revalidatePath("/api/v1/launcher/config");
+  return { ok: true, data: regen };
 }
 
 export async function deleteModpackFileAction(
   fileId: string
-): Promise<ActionResult<{ manifestVersion: string }>> {
+): Promise<ActionResult<{ manifestVersion: string; fileCount: number; totalSizeBytes: number }>> {
   const guard = await requireStaffPermission("servers.manage");
   if (!guard.ok) return { ok: false, code: guard.code, message: guard.message };
 
@@ -185,7 +335,7 @@ export async function deleteModpackFileAction(
   const { error: delErr } = await admin.from("modpack_files").delete().eq("id", fileId);
   if (delErr) return { ok: false, code: "DB_ERROR", message: delErr.message };
 
-  const manifestVersion = await touchServerManifest(existing.server_id);
+  const regen = await regenerateAndPersistManifest(existing.server_id);
 
   await admin.from("audit_logs").insert({
     user_id: guard.userId,
@@ -193,25 +343,25 @@ export async function deleteModpackFileAction(
     action: "modpack.file_deleted",
     target_type: "server",
     target_id: existing.server_id,
-    details: { filePath: existing.file_path, manifestVersion },
+    details: { filePath: existing.file_path, manifestVersion: regen.manifestVersion },
   });
 
   revalidatePath(`/api/v1/launcher/manifest/${existing.server_id}`);
   revalidatePath("/api/v1/launcher/config");
-  return { ok: true, data: { manifestVersion } };
+  return { ok: true, data: regen };
 }
 
 export async function bumpModpackVersionAction(
   serverId: string,
   newVersion?: string
-): Promise<ActionResult<{ manifestVersion: string }>> {
+): Promise<ActionResult<{ manifestVersion: string; fileCount: number; totalSizeBytes: number }>> {
   const guard = await requireStaffPermission("servers.manage");
   if (!guard.ok) return { ok: false, code: guard.code, message: guard.message };
 
-  const manifestVersion = await touchServerManifest(serverId, newVersion);
+  const regen = await regenerateAndPersistManifest(serverId, newVersion);
   revalidatePath(`/api/v1/launcher/manifest/${serverId}`);
   revalidatePath("/api/v1/launcher/config");
-  return { ok: true, data: { manifestVersion } };
+  return { ok: true, data: regen };
 }
 
 export async function toggleServerEnabledAction(

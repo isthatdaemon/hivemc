@@ -18,13 +18,17 @@ interface LauncherModpackEntry {
   isEnabled: boolean;
   playersOnline: number;
   playersMax: number;
+  latencyMs: number | null;
+  motd: string | null;
+  onlinePlayers: Array<{ name: string; uuid?: string; avatarUrl: string }>;
   tps: number;
   minRamGb: number;
   recRamGb: number;
   minRam: string;
   recRam: string;
-  serverHost: string | null;
-  serverPort: number;
+  // NOTE: Raw backend IP/port/query credentials are NEVER returned here.
+  // Only an optional public proxy endpoint is exposed if configured by admins.
+  proxyConnectAddress: string | null;
   autoConnect: boolean;
   coverImageUrl: string | null;
   descriptionEn: string;
@@ -48,12 +52,14 @@ export async function GET() {
     try {
       const admin = createSupabaseAdminClient();
 
-      // Pull live Discord invite from site_settings if configured
-      const { data: discordSetting } = await admin
-        .from("site_settings")
-        .select("value")
-        .eq("key", "discord_invite")
-        .maybeSingle();
+      const [{ data: discordSetting }, { data: servers }, { data: fileRows }, { data: privConfigs }] =
+        await Promise.all([
+          admin.from("site_settings").select("value").eq("key", "discord_invite").maybeSingle(),
+          admin.from("servers").select("*"),
+          admin.from("modpack_files").select("server_id, size_bytes").eq("is_active", true),
+          admin.from("server_private_configs").select("server_id, proxy_connect_address"),
+        ]);
+
       if (discordSetting?.value && typeof discordSetting.value === "object") {
         const maybeUrl = (discordSetting.value as { url?: string }).url;
         if (maybeUrl && maybeUrl.startsWith("http")) {
@@ -61,13 +67,9 @@ export async function GET() {
         }
       }
 
-      const [{ data: servers }, { data: fileRows }] = await Promise.all([
-        admin.from("servers").select("*"),
-        admin
-          .from("modpack_files")
-          .select("server_id, size_bytes")
-          .eq("is_active", true),
-      ]);
+      const proxyMap = new Map(
+        (privConfigs || []).map((c) => [c.server_id as string, (c.proxy_connect_address as string | null) || null])
+      );
 
       const statsByServer = new Map<string, { count: number; bytes: number }>();
       for (const f of fileRows || []) {
@@ -82,7 +84,10 @@ export async function GET() {
         .filter((s) => s.is_visible !== false && s.is_enabled !== false)
         .sort((a, b) => Number(a.display_order ?? 0) - Number(b.display_order ?? 0))
         .map((s) => {
-          const fileStats = statsByServer.get(s.id) || { count: 0, bytes: 0 };
+          const fileStats = statsByServer.get(s.id) || {
+            count: Number(s.manifest_file_count ?? 0),
+            bytes: Number(s.manifest_total_bytes ?? 0),
+          };
           const minRamGb = Number(s.min_ram_gb ?? 4);
           const recRamGb = Number(s.rec_ram_gb ?? 6);
           const dynamicManifestUrl = `${siteUrl}/api/v1/launcher/manifest/${s.id}`;
@@ -91,20 +96,22 @@ export async function GET() {
             name: s.name,
             modpack: s.modpack,
             modpackVersion: s.modpack_version || s.manifest_version || "1.0.0",
-            version: s.version || "1.21.1",
+            version: s.detected_version || s.version || "1.21.1",
             modloader: s.modloader || "NeoForge",
             loaderVersion: s.loader_version || null,
             status: (s.status || "online") as "online" | "offline" | "maintenance",
             isEnabled: s.is_enabled !== false,
             playersOnline: Number(s.players_online ?? 0),
             playersMax: Number(s.players_max ?? 150),
+            latencyMs: typeof s.latency_ms === "number" ? s.latency_ms : null,
+            motd: s.motd || null,
+            onlinePlayers: Array.isArray(s.online_players_list) ? s.online_players_list : [],
             tps: Number(s.tps ?? 20),
             minRamGb,
             recRamGb,
             minRam: `${minRamGb} GB`,
             recRam: `${recRamGb} GB`,
-            serverHost: s.server_host || null,
-            serverPort: Number(s.server_port ?? 25565),
+            proxyConnectAddress: proxyMap.get(s.id) || null,
             autoConnect: s.auto_connect !== false,
             coverImageUrl: s.cover_image_url || null,
             descriptionEn: s.description_en || "",
@@ -126,7 +133,7 @@ export async function GET() {
     brand: "Hive Modded MC",
     apiVersion: "v1",
     launcherVersion: SITE_CONFIG.launcherVersion,
-    minLauncherVersion: "2.0.0",
+    minLauncherVersion: "3.0.0",
     siteUrl,
     discordUrl,
     currency: {
@@ -145,6 +152,7 @@ export async function GET() {
       rank: `${siteUrl}/api/v1/player/rank`,
       sessionCreate: `${siteUrl}/api/v1/session/create`,
       sessionVerify: `${siteUrl}/api/v1/session/verify`,
+      serverStatus: `${siteUrl}/api/v1/servers/status`,
       manifestBase: `${siteUrl}/api/v1/launcher/manifest`,
     },
     modpacks,

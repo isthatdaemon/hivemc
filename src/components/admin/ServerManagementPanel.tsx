@@ -15,6 +15,8 @@ import {
   Package,
   Power,
   Cpu,
+  Shield,
+  Activity,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -27,12 +29,20 @@ import {
 import { toggleServerEnabledAction } from "@/actions/modpacks";
 import ModpackFilesModal from "./ModpackFilesModal";
 
+function formatBytes(bytes: number): string {
+  if (!bytes || bytes <= 0) return "0 B";
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
 const L = {
   ka: {
     title: "სერვერებისა და მოდპაკების მართვა",
     add: "სერვერის დამატება",
     edit: "რედაქტირება",
-    files: "ფაილები",
+    files: "ფაილები / ZIP",
+    testQuery: "ტესტ-პინგი",
     save: "შენახვა",
     cancel: "გაუქმება",
     del: "წაშლა",
@@ -49,10 +59,16 @@ const L = {
     minRam: "მინ. RAM (GB)",
     recRam: "რეკ. RAM (GB)",
     order: "რიგითობა",
-    host: "სერვერის ჰოსტი / IP",
+    privateSection: "დაცული კავშირისა და Query პარამეტრები (დამალულია საჯარო API-დან)",
+    host: "ბექენდის IP / ჰოსტი (დაცული)",
     port: "პორტი",
-    manifest: "გარე Manifest URL (არასავალდებულო)",
-    cover: "ყდის სურათი",
+    queryPort: "Query პორტი",
+    queryMode: "Query რეჟიმი",
+    queryEnabled: "ცოცხალი სტატუსის ჩართვა",
+    pluginUrl: "Plugin API URL (არასავ.)",
+    pluginToken: "Plugin API Token (არასავ.)",
+    proxyAddr: "საჯარო Proxy მისამართი (არასავ. — მაგ. play.hivemodded.ge)",
+    manifest: "გარე Manifest URL (არასავ.)",
     upload: "სურათის ატვირთვა",
     descKa: "აღწერა (KA)",
     descEn: "აღწერა (EN)",
@@ -70,7 +86,8 @@ const L = {
     title: "Server & Modpack Management",
     add: "Add Server",
     edit: "Edit",
-    files: "Manage Files",
+    files: "Files / ZIP",
+    testQuery: "Ping",
     save: "Save Server",
     cancel: "Cancel",
     del: "Delete",
@@ -87,10 +104,16 @@ const L = {
     minRam: "Min RAM (GB)",
     recRam: "Rec. RAM (GB)",
     order: "Display Order",
-    host: "Server Host / IP",
+    privateSection: "Protected Connection & Query Settings (Hidden from public website & launcher UI)",
+    host: "Backend IP / Hostname (Protected)",
     port: "Port",
+    queryPort: "Query Port",
+    queryMode: "Query Mode",
+    queryEnabled: "Enable live status queries",
+    pluginUrl: "Plugin API URL (optional)",
+    pluginToken: "Plugin API Bearer Token (optional)",
+    proxyAddr: "Public Proxy Address (optional — e.g. play.hivemodded.ge)",
     manifest: "External Manifest URL (optional — auto-generated if empty)",
-    cover: "Cover Image",
     upload: "Upload Artwork",
     descKa: "Description (KA)",
     descEn: "Description (EN)",
@@ -118,14 +141,24 @@ const EMPTY_FORM: AdminServerItem = {
   playersOnline: 0,
   playersMax: 150,
   tps: 20,
+  latencyMs: null,
+  motd: null,
   minRamGb: 4,
   recRamGb: 6,
   serverHost: "",
   serverPort: 25565,
+  queryEnabled: true,
+  queryPort: 25565,
+  queryMode: "slp",
+  pluginApiUrl: "",
+  pluginApiToken: "",
+  proxyConnectAddress: "",
   autoConnect: true,
   manifestUrl: "",
   manifestVersion: "1.0.0",
   manifestUpdatedAt: null,
+  manifestFileCount: 0,
+  manifestTotalBytes: 0,
   coverImageUrl: "",
   descriptionKa: "",
   descriptionEn: "",
@@ -143,6 +176,7 @@ export default function ServerManagementPanel() {
   const [form, setForm] = useState<AdminServerItem>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [pingingId, setPingingId] = useState<string | null>(null);
   const [filesServer, setFilesServer] = useState<AdminServerItem | null>(null);
 
   const load = useCallback(async () => {
@@ -200,6 +234,32 @@ export default function ServerManagementPanel() {
     }
     setServers((prev) => prev.map((s) => (s.id === server.id ? { ...s, isEnabled: next } : s)));
     pushToast(next ? c.enabled : c.disabled, "success");
+  };
+
+  const handlePing = async (serverId: string) => {
+    setPingingId(serverId);
+    try {
+      const res = await fetch(`/api/v1/servers/status?serverId=${encodeURIComponent(serverId)}&force=1`, {
+        cache: "no-store",
+      });
+      const json = await res.json();
+      if (json?.ok && Array.isArray(json.data) && json.data[0]) {
+        const s = json.data[0];
+        pushToast(
+          s.online
+            ? `${s.name}: ONLINE (${s.playersOnline}/${s.playersMax}${s.latencyMs ? `, ${s.latencyMs}ms` : ""})`
+            : `${s.name}: OFFLINE`,
+          s.online ? "success" : "error"
+        );
+        void load();
+      } else {
+        pushToast(json?.error?.message || "Ping failed", "error");
+      }
+    } catch {
+      pushToast("Ping request failed", "error");
+    } finally {
+      setPingingId(null);
+    }
   };
 
   const handleDelete = async (id: string) => {
@@ -264,9 +324,35 @@ export default function ServerManagementPanel() {
             <input type="number" value={form.displayOrder} onChange={(e) => setForm({ ...form, displayOrder: Number(e.target.value) })} placeholder={c.order} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
           </div>
 
-          <div className="grid gap-2.5 sm:grid-cols-3">
-            <input value={form.serverHost} onChange={(e) => setForm({ ...form, serverHost: e.target.value })} placeholder={c.host} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white sm:col-span-2" />
-            <input type="number" min={1} max={65535} value={form.serverPort} onChange={(e) => setForm({ ...form, serverPort: Number(e.target.value) })} placeholder={c.port} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
+          {/* Protected Connection & Query Settings */}
+          <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3 space-y-2.5">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-400">
+              <Shield className="h-3.5 w-3.5" />
+              {c.privateSection}
+            </div>
+            <div className="grid gap-2.5 sm:grid-cols-4">
+              <input value={form.serverHost} onChange={(e) => setForm({ ...form, serverHost: e.target.value })} placeholder={c.host} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white sm:col-span-2" />
+              <input type="number" min={1} max={65535} value={form.serverPort} onChange={(e) => setForm({ ...form, serverPort: Number(e.target.value) })} placeholder={c.port} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
+              <input type="number" min={1} max={65535} value={form.queryPort} onChange={(e) => setForm({ ...form, queryPort: Number(e.target.value) })} placeholder={c.queryPort} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
+            </div>
+            <div className="grid gap-2.5 sm:grid-cols-3">
+              <select value={form.queryMode} onChange={(e) => setForm({ ...form, queryMode: e.target.value as AdminServerItem["queryMode"] })} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white">
+                <option value="slp">TCP Server List Ping (SLP)</option>
+                <option value="query">UDP Minecraft Query (Full Player List)</option>
+                <option value="plugin_api">Secure Plugin API (JSON + Token)</option>
+              </select>
+              <input value={form.proxyConnectAddress} onChange={(e) => setForm({ ...form, proxyConnectAddress: e.target.value })} placeholder={c.proxyAddr} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white sm:col-span-2" />
+            </div>
+            {form.queryMode === "plugin_api" && (
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                <input value={form.pluginApiUrl} onChange={(e) => setForm({ ...form, pluginApiUrl: e.target.value })} placeholder={c.pluginUrl} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
+                <input type="password" value={form.pluginApiToken} onChange={(e) => setForm({ ...form, pluginApiToken: e.target.value })} placeholder={c.pluginToken} className="rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
+              </div>
+            )}
+            <label className="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+              <input type="checkbox" checked={form.queryEnabled} onChange={(e) => setForm({ ...form, queryEnabled: e.target.checked })} />
+              {c.queryEnabled}
+            </label>
           </div>
 
           <input value={form.manifestUrl} onChange={(e) => setForm({ ...form, manifestUrl: e.target.value })} placeholder={c.manifest} className="w-full rounded-lg border border-white/10 bg-[#18181B] px-3 py-2 text-xs text-white" />
@@ -326,24 +412,49 @@ export default function ServerManagementPanel() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-bold text-white">{s.name}</span>
-                    <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] uppercase text-[#FFB800]">{s.status}</span>
-                    <span className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-zinc-300">v{s.manifestVersion}</span>
+                    <span className={`rounded px-1.5 py-0.5 text-[10px] uppercase font-bold ${
+                      s.status === "online"
+                        ? "bg-emerald-500/20 text-emerald-400"
+                        : s.status === "maintenance"
+                        ? "bg-amber-500/20 text-amber-400"
+                        : "bg-rose-500/20 text-rose-400"
+                    }`}>
+                      {s.status}
+                    </span>
+                    <span className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-zinc-300">
+                      v{s.manifestVersion}
+                    </span>
+                    {s.latencyMs !== null && (
+                      <span className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-emerald-400">
+                        {s.latencyMs}ms
+                      </span>
+                    )}
                     {!s.isEnabled && (
                       <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300">{c.disabled}</span>
                     )}
-                    {s.isVisible ? (
-                      <Eye className="h-3.5 w-3.5 text-emerald-400" />
-                    ) : (
-                      <EyeOff className="h-3.5 w-3.5 text-zinc-500" />
-                    )}
+                    {s.isVisible ? <Eye className="h-3.5 w-3.5 text-emerald-400" /> : <EyeOff className="h-3.5 w-3.5 text-zinc-500" />}
                   </div>
                   <p className="mt-0.5 text-zinc-400">
-                    {s.modpack} • {s.modloader} {s.version} • <Cpu className="inline h-3 w-3" /> {s.minRamGb}–{s.recRamGb} GB • #{s.displayOrder}
-                    {s.serverHost ? ` • ${s.serverHost}:${s.serverPort}` : ""}
+                    {s.modpack} • {s.modloader} {s.version} • <Cpu className="inline h-3 w-3" /> {s.minRamGb}–{s.recRamGb} GB • {s.manifestFileCount} files ({formatBytes(s.manifestTotalBytes)})
+                    {s.manifestUpdatedAt ? ` • ${new Date(s.manifestUpdatedAt).toLocaleDateString()}` : ""}
+                  </p>
+                  <p className="text-[10px] text-zinc-500">
+                    Query: <span className="uppercase text-zinc-300">{s.queryMode}</span>
+                    {s.serverHost ? ` • Private: ${s.serverHost}:${s.serverPort}` : " • No host set"}
+                    {s.proxyConnectAddress ? ` • Proxy: ${s.proxyConnectAddress}` : ""}
                   </p>
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handlePing(s.id)}
+                  disabled={pingingId === s.id}
+                  className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-emerald-400 hover:bg-emerald-500/20 cursor-pointer"
+                >
+                  {pingingId === s.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Activity className="h-3.5 w-3.5" />}
+                  {c.testQuery}
+                </button>
                 <button
                   type="button"
                   onClick={() => setFilesServer(s)}
@@ -354,7 +465,6 @@ export default function ServerManagementPanel() {
                 <button
                   type="button"
                   onClick={() => handleToggleEnabled(s)}
-                  title={s.isEnabled ? c.disabled : c.enabled}
                   className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 cursor-pointer ${
                     s.isEnabled
                       ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
@@ -380,12 +490,20 @@ export default function ServerManagementPanel() {
           serverId={filesServer.id}
           serverName={filesServer.name}
           initialVersion={filesServer.manifestVersion}
+          initialUpdatedAt={filesServer.manifestUpdatedAt}
           onClose={() => setFilesServer(null)}
-          onVersionChanged={(nextVer) =>
+          onMetaChanged={({ version, fileCount, totalSizeBytes }) =>
             setServers((prev) =>
               prev.map((s) =>
                 s.id === filesServer.id
-                  ? { ...s, manifestVersion: nextVer, modpackVersion: nextVer }
+                  ? {
+                      ...s,
+                      manifestVersion: version,
+                      modpackVersion: version,
+                      manifestFileCount: fileCount,
+                      manifestTotalBytes: totalSizeBytes,
+                      manifestUpdatedAt: new Date().toISOString(),
+                    }
                   : s
               )
             )

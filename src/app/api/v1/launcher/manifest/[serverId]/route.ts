@@ -109,8 +109,7 @@ export async function GET(
       loader: normalizeLoader(server.modloader),
       loaderVersion: server.loader_version || null,
       mainClass: server.main_class || null,
-      serverHost: server.server_host || null,
-      serverPort: Number(server.server_port ?? 25565),
+      // Raw backend IP/port are kept strictly private in server_private_configs.
       autoConnect: server.auto_connect !== false,
       minRamGb: Number(server.min_ram_gb ?? 4),
       recRamGb: Number(server.rec_ram_gb ?? 6),
