@@ -19,7 +19,7 @@ import {
 import { useApp } from "@/context/AppContext";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { extractModpackZip } from "@/lib/zip/extractZip";
-import LargeModpackUploadPanel from "./LargeModpackUploadPanel";
+import DirectArchiveUrlPanel from "./DirectArchiveUrlPanel";
 import {
   bumpModpackVersionAction,
   deleteModpackFileAction,
@@ -582,12 +582,12 @@ export default function ModpackFilesModal({
           </div>
         </div>
 
-        {/* Direct-to-R2/B2 Multipart Upload & Background Worker Panel */}
+        {/* Self-Hosted Direct Modpack ZIP URL Panel */}
         <div className="mb-4">
-          <LargeModpackUploadPanel
+          <DirectArchiveUrlPanel
             serverId={serverId}
-            replaceExisting={replaceExisting}
-            onCompleted={() => void loadFiles()}
+            initialVersion={manifestVersion}
+            onSaved={() => void loadFiles()}
           />
         </div>
 

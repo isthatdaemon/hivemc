@@ -458,3 +458,71 @@ export async function toggleServerEnabledAction(
   revalidatePath("/api/v1/launcher/config");
   return { ok: true };
 }
+
+
+export async function saveDirectArchiveUrlAction(input: {
+  serverId: string;
+  archiveUrl: string;
+  version?: string;
+}): Promise<ActionResult<{ archiveUrl: string | null; version: string }>> {
+  const guard = await requireStaffPermission("servers.manage");
+  if (!guard.ok) return { ok: false, code: guard.code, message: guard.message };
+
+  const serverId = input.serverId.trim();
+  const cleanUrl = (input.archiveUrl || "").trim();
+  if (!serverId) {
+    return { ok: false, code: "VALIDATION_ERROR", message: "Server ID is required." };
+  }
+
+  if (cleanUrl) {
+    try {
+      const parsed = new URL(cleanUrl);
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+        return { ok: false, code: "VALIDATION_ERROR", message: "Archive URL must start with https:// or http://." };
+      }
+    } catch {
+      return { ok: false, code: "VALIDATION_ERROR", message: "Please enter a valid direct ZIP URL." };
+    }
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { data: srv } = await admin
+    .from("servers")
+    .select("manifest_version, modpack_version")
+    .eq("id", serverId)
+    .maybeSingle();
+
+  const nextVersion = input.version?.trim()
+    ? input.version.trim()
+    : bumpPatchVersion(srv?.manifest_version || srv?.modpack_version || "1.0.0");
+  const nowIso = new Date().toISOString();
+
+  const { error } = await admin
+    .from("servers")
+    .update({
+      external_archive_url: cleanUrl || null,
+      storage_provider: cleanUrl ? "external" : "supabase",
+      manifest_version: nextVersion,
+      modpack_version: nextVersion,
+      manifest_updated_at: nowIso,
+      updated_at: nowIso,
+    })
+    .eq("id", serverId);
+
+  if (error) return { ok: false, code: "DB_ERROR", message: error.message };
+
+  await admin.from("audit_logs").insert({
+    user_id: guard.userId,
+    actor: guard.username,
+    action: "modpack.archive_url_updated",
+    target_type: "server",
+    target_id: serverId,
+    details: { archiveUrl: cleanUrl || null, version: nextVersion },
+  });
+
+  revalidatePath("/dashboard");
+  revalidatePath("/servers");
+  revalidatePath(`/servers/${serverId}`);
+
+  return { ok: true, data: { archiveUrl: cleanUrl || null, version: nextVersion } };
+}

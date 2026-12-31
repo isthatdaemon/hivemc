@@ -117,6 +117,7 @@ export async function GET(
       isEnabled: server.is_enabled !== false,
       status: server.status || "online",
       updatedAt: server.manifest_updated_at || server.updated_at || new Date().toISOString(),
+      archiveUrl: server.external_archive_url || null,
       totalSizeBytes,
       files: manifestFiles,
       protectedPaths: PROTECTED_PLAYER_PATHS,
