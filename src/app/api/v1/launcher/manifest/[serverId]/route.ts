@@ -23,9 +23,10 @@ const PROTECTED_PLAYER_PATHS = [
   "xaero",
 ];
 
-function normalizeLoader(raw?: string | null): "neoforge" | "fabric" | "forge" | "vanilla" {
+function normalizeLoader(raw?: string | null): "neoforge" | "fabric" | "quilt" | "forge" | "vanilla" {
   const v = (raw || "neoforge").toLowerCase();
   if (v.includes("neoforge")) return "neoforge";
+  if (v.includes("quilt")) return "quilt";
   if (v.includes("fabric")) return "fabric";
   if (v.includes("forge")) return "forge";
   return "vanilla";

@@ -58,9 +58,10 @@ function bumpPatchVersion(version?: string | null): string {
   return `${match[1]}.${match[2]}.${Number(match[3]) + 1}`;
 }
 
-function normalizeLoader(raw?: string | null): "neoforge" | "fabric" | "forge" | "vanilla" {
+function normalizeLoader(raw?: string | null): "neoforge" | "fabric" | "quilt" | "forge" | "vanilla" {
   const v = (raw || "neoforge").toLowerCase();
   if (v.includes("neoforge")) return "neoforge";
+  if (v.includes("quilt")) return "quilt";
   if (v.includes("fabric")) return "fabric";
   if (v.includes("forge")) return "forge";
   return "vanilla";
@@ -257,6 +258,70 @@ export async function registerModpackFileAction(input: {
  * Registers a batch of extracted ZIP modpack files in one DB upsert and
  * regenerates manifest.json + bumps version once at the end.
  */
+
+export async function registerModpackFilesBatchAction(input: {
+  serverId: string;
+  files: Array<{
+    filePath: string;
+    category: ModpackFileCategory;
+    storagePath: string;
+    fileUrl: string;
+    sha256: string;
+    sizeBytes: number;
+    required?: boolean;
+  }>;
+}): Promise<ActionResult<{ registered: number }>> {
+  const guard = await requireStaffPermission("servers.manage");
+  if (!guard.ok) return { ok: false, code: guard.code, message: guard.message };
+
+  const cleanId = input.serverId.trim();
+  if (!cleanId || !Array.isArray(input.files) || input.files.length === 0) {
+    return { ok: false, code: "VALIDATION_ERROR", message: "No valid files provided for batch registration." };
+  }
+
+  const nowIso = new Date().toISOString();
+  const rows = [];
+  for (const f of input.files) {
+    const safePath = sanitizeRelativeFilePath(f.filePath);
+    if (!safePath || !/^[a-fA-F0-9]{64}$/.test(f.sha256.trim())) continue;
+    rows.push({
+      server_id: cleanId,
+      file_path: safePath,
+      category: f.category,
+      storage_path: f.storagePath.trim(),
+      file_url: f.fileUrl.trim(),
+      sha256: f.sha256.trim().toLowerCase(),
+      size_bytes: Math.max(0, Math.round(f.sizeBytes)),
+      required: f.required !== false,
+      is_active: true,
+      uploaded_by: guard.userId,
+      updated_at: nowIso,
+    });
+  }
+
+  if (rows.length === 0) {
+    return { ok: false, code: "VALIDATION_ERROR", message: "No files passed path/SHA-256 validation." };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const CHUNK_SIZE = 50;
+  for (let i = 0; i < rows.length; i += CHUNK_SIZE) {
+    const chunk = rows.slice(i, i + CHUNK_SIZE);
+    const { error } = await admin
+      .from("modpack_files")
+      .upsert(chunk, { onConflict: "server_id,file_path" });
+    if (error) {
+      return {
+        ok: false,
+        code: "DB_ERROR",
+        message: `Database error registering modpack files (batch ${Math.floor(i / CHUNK_SIZE) + 1}): ${error.message}`,
+      };
+    }
+  }
+
+  return { ok: true, data: { registered: rows.length } };
+}
+
 export async function finalizeModpackBatchAction(input: {
   serverId: string;
   explicitVersion?: string;

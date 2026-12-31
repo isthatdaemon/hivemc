@@ -1,0 +1,16 @@
+{
+  "name": "hive-modpack-worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone background worker for extracting large modpack ZIPs, computing SHA-256 checksums, uploading to Cloudflare R2 / Backblaze B2, and generating launcher manifest.json",
+  "scripts": {
+    "start": "node src/index.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.700.0",
+    "@supabase/supabase-js": "^2.49.4",
+    "dotenv": "^16.4.7",
+    "yauzl": "^3.2.0"
+  }
+}
