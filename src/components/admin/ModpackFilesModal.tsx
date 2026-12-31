@@ -586,7 +586,7 @@ export default function ModpackFilesModal({
         <div className="mb-4">
           <DirectArchiveUrlPanel
             serverId={serverId}
-            initialVersion={manifestVersion}
+            initialVersion={version}
             onSaved={() => void loadFiles()}
           />
         </div>
